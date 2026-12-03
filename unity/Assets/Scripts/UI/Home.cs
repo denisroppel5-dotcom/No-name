@@ -13,6 +13,7 @@ namespace NoName
 
         readonly Dictionary<string, GameObject> pages = new();
         readonly Dictionary<string, ShapeView> tabViews = new();
+        readonly Dictionary<string, Image> tabFrames = new();
         Text title, goldLabel;
         string current = "";
         float secs;
@@ -67,6 +68,7 @@ namespace NoName
             current = t;
             foreach (var k in Tabs) pages[k].SetActive(k == t);
             foreach (var v in tabViews.Values) v.Redraw();
+            foreach (var kv in tabFrames) kv.Value.sprite = Sprites.Get(kv.Key == t ? "buttonSquare_beige" : "buttonSquare_brown");
             if (title != null) title.text = t;
             if (t == "Base") pages[t].GetComponentInChildren<BasePage>().Refresh();
             if (t == "Held") pages[t].GetComponentInChildren<HeroPage>().Refresh();
@@ -75,12 +77,7 @@ namespace NoName
         void Header()
         {
             var bar = Ui.Top(Ui.Node(transform, "Header"), HeaderH);
-            ShapeView.Create(bar, p =>
-            {
-                p.Rect(new Rect(Vector2.zero, p.Size), Pal.WoodDark);
-                p.Rect(new Rect(0, p.Size.y - 6, p.Size.x, 6), Pal.Gold.Dark(0.35f));
-            });
-            Ui.Fill(bar.GetChild(0).GetComponent<RectTransform>());
+            Ui.Fill(Sprites.Sliced(bar, "panel_brown"), -8, -8, -8, 0);
             title = Ui.Fill(Ui.Label(bar, "", 44, Pal.Gold));
             goldLabel = Ui.Fill(Ui.Label(bar, "", 26, Pal.Cream, true, TextAnchor.MiddleRight), 0, 0, 24, 0);
             goldLabel.name = "GoldLabel";
@@ -91,23 +88,24 @@ namespace NoName
 
         void TabBar()
         {
-            var bar = Ui.Bottom(Ui.HBox(transform, 0, 0, "TabBar"), TabBarH);
+            var bar = Ui.Bottom(Ui.HBox(transform, 8, 0, "TabBar"), TabBarH);
+            bar.padding = new RectOffset(10, 10, 6, 22);
             bar.childForceExpandWidth = true;
+            var back = Sprites.Sliced(bar.transform, "panel_brown");
+            Ui.Fill(back, -8, 0, -8, -8);
+            back.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             foreach (var t in Tabs)
             {
                 var tab = t;
                 var node = Ui.Node(bar.transform, "Tab:" + t);
+                Ui.Size(node, -1, -1, 1);
+                tabFrames[t] = Sprites.Sliced(node, "buttonSquare_brown", 1.3f);
                 var bg = ShapeView.Create(node, p =>
                 {
                     var on = current == tab;
                     var r = new Rect(Vector2.zero, p.Size);
-                    p.Rect(r, on ? Pal.Leather : Pal.WoodDark);
-                    p.Rect(new Rect(0, 0, r.width, on ? 8 : 4), on ? Pal.Gold : Pal.Gold.Dark(0.5f));
-                    p.Rect(new Rect(0, 0, 2, r.height), Pal.Gold.Dark(0.5f));
-                    p.Rect(new Rect(r.width - 2, 0, 2, r.height), Pal.Gold.Dark(0.5f));
-                    // Symbol (unten Platz für den Home-Balken des iPhones)
-                    Art.TabIcon(p, tab, new Vector2(r.width / 2, (r.height - 22) / 2 + 4), Mathf.Min(r.width, r.height - 22) / 64f,
-                        on ? Pal.Gold : Pal.Parchment.Dark(0.35f));
+                    Art.TabIcon(p, tab, new Vector2(r.width / 2, r.height / 2 - 2), Mathf.Min(r.width, r.height) / 70f,
+                        on ? Pal.Leather : Pal.Parchment.Dark(0.25f));
                 }, "Bg");
                 Ui.Fill(bg);
                 bg.raycastTarget = true;

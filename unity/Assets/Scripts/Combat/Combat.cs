@@ -61,6 +61,23 @@ namespace NoName
 
         protected abstract void Paint(Painter p, Vector2 c);
 
+        protected UnityEngine.UI.Image pic;
+
+        /// Gezeichnete Figur (Kenney) über dem Schatten; Größe passend zum Radius.
+        protected void AddPicture(string sprite, float factor = 3.6f)
+        {
+            pic = Sprites.Image(transform, sprite, "Pic");
+            pic.preserveAspect = true;
+            var rt = (RectTransform)pic.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            var h = radius * factor;
+            rt.sizeDelta = new Vector2(h, h);
+            rt.anchoredPosition = new Vector2(0, h / 2 - radius * 0.8f);
+        }
+
+        protected static void Shadow(Painter p, Vector2 c, float r) =>
+            Art.Ellipse(p, c + new Vector2(0, r * 0.75f), r * 1.05f, r * 0.4f, new Color(0, 0, 0, 0.28f));
+
         protected void Sync() => ((RectTransform)transform).anchoredPosition = new Vector2(pos.x, -pos.y);
 
         public void Redraw()
@@ -94,6 +111,7 @@ namespace NoName
             h.lifesteal = st.lifesteal;
             h.goldMult = st.goldMult;
             h.health.Reset(st.hp);
+            h.AddPicture("unit_hero");
             return h;
         }
 
@@ -109,7 +127,7 @@ namespace NoName
             if (hurtFlash > 0)
             {
                 hurtFlash -= dt;
-                if (hurtFlash <= 0) view.Redraw();
+                if (hurtFlash <= 0 && pic != null) pic.color = Color.white;
             }
         }
 
@@ -121,17 +139,14 @@ namespace NoName
         {
             health.TakeDamage(CombatMath.Damage(rawAttack, 1, false, 1, defense));
             hurtFlash = 0.15f;
-            view.Redraw();
+            if (pic != null) pic.color = new Color(1, 0.45f, 0.45f);
         }
 
         protected override void Paint(Painter p, Vector2 c)
         {
-            var body = hurtFlash > 0 ? new Color(1, 0.4f, 0.4f) : new Color(0.25f, 0.45f, 0.85f);
-            p.Circle(c, R, body);
-            p.Arc(c, R, 0, Mathf.PI * 2, 40, new Color(0.08f, 0.08f, 0.15f), 4);
-            p.Arc(c, R - 4, Mathf.PI, Mathf.PI * 2, 20, Pal.Iron, 8);
-            p.Rect(new Rect(c.x - 12, c.y - 6, 24, 5), Pal.Ink);
-            p.Circle(c + new Vector2(0, -R - 2), 5, Pal.Hex("c0392b"), 12);
+            Shadow(p, c, R);
+            // Ring unter dem Helden, damit man ihn im Gewühl sofort findet
+            p.Arc(c + new Vector2(0, R * 0.75f), R * 1.2f, 0, Mathf.PI * 2, 32, new Color(0.3f, 0.6f, 1f, 0.8f), 4);
         }
     }
 
@@ -322,19 +337,28 @@ namespace NoName
 
         protected virtual Color BodyColor => flash > 0 ? Color.white : color;
 
+        void LateUpdate()
+        {
+            if (pic != null) pic.color = flash > 0 ? new Color(1, 0.6f, 0.6f) : TintColor;
+        }
+
+        protected virtual Color TintColor => Color.white;
+
         protected override void Paint(Painter p, Vector2 c)
         {
-            p.Circle(c, radius, BodyColor, 40);
-            p.Arc(c, radius, 0, Mathf.PI * 2, 40, new Color(0.08f, 0.08f, 0.15f), bossKind == 0 ? 4 : 6);
-            p.Circle(c + new Vector2(-radius * 0.35f, -radius * 0.2f), radius * 0.15f, Color.white, 12);
-            p.Circle(c + new Vector2(radius * 0.35f, -radius * 0.2f), radius * 0.15f, Color.white, 12);
+            Shadow(p, c, radius);
+            DrawBody(p, c, radius);
             if (bossKind > 0)
             {
-                var y = c.y - radius - 6;
+                var y = c.y - radius * (pic != null ? 2.9f : 1.05f) - 4;
                 var x = c.x;
-                p.Polygon(new[] { new Vector2(x - 14, y), new Vector2(x - 14, y - 14), new Vector2(x - 7, y - 6), new Vector2(x, y - 16), new Vector2(x + 7, y - 6), new Vector2(x + 14, y - 14), new Vector2(x + 14, y) }, new Color(1, 0.8f, 0.1f));
+                var k = bossKind == 2 ? 1.4f : 1f;
+                Art.Poly(p, new[] { new Vector2(x - 16 * k, y), new Vector2(x - 16 * k, y - 16 * k), new Vector2(x - 8 * k, y - 7 * k), new Vector2(x, y - 19 * k), new Vector2(x + 8 * k, y - 7 * k), new Vector2(x + 16 * k, y - 16 * k), new Vector2(x + 16 * k, y) }, new Color(1, 0.8f, 0.1f), 3);
             }
         }
+
+        /// Körper selbst zeichnen (für Gegner ohne Bild).
+        protected virtual void DrawBody(Painter p, Vector2 c, float r) { }
     }
 
     /// Schleim: läuft direkt auf den Helden zu und beißt.
@@ -342,6 +366,33 @@ namespace NoName
     {
         float cd;
         protected override void OnSetup() => color = new Color(0.35f, 0.85f, 0.3f);
+
+        protected override void DrawBody(Painter p, Vector2 c, float r)
+        {
+            var col = BodyColor;
+            var pts = new List<Vector2>();
+            // Kuppel mit leicht welligem Boden
+            for (var i = 0; i <= 16; i++)
+            {
+                var a = Mathf.PI + Mathf.PI * i / 16f;
+                pts.Add(c + new Vector2(Mathf.Cos(a) * r * 1.1f, Mathf.Sin(a) * r * 1.15f + r * 0.55f));
+            }
+            for (var i = 0; i <= 6; i++)
+            {
+                var x = r * 1.1f - i * r * 2.2f / 6f;
+                pts.Add(c + new Vector2(x, r * 0.55f + (i % 2 == 0 ? 0 : r * 0.12f)));
+            }
+            Art.Poly(p, pts.ToArray(), col, 3);
+            p.Circle(c + new Vector2(0, r * 0.2f), r * 0.6f, col.Light(0.15f), 20);
+            p.Circle(c + new Vector2(-r * 0.45f, -r * 0.3f), r * 0.2f, new Color(1, 1, 1, 0.7f), 12);
+            for (var sgn = -1; sgn <= 1; sgn += 2)
+            {
+                var e = c + new Vector2(sgn * r * 0.35f, 0);
+                p.Circle(e, r * 0.2f, Color.white, 14);
+                p.Circle(e + new Vector2(0, r * 0.05f), r * 0.11f, Art.OUT, 12);
+            }
+            p.Arc(c + new Vector2(0, r * 0.18f), r * 0.22f, 0.4f, Mathf.PI - 0.4f, 8, Art.OUT, 3);
+        }
 
         protected override void Behave(float dt)
         {
@@ -411,14 +462,40 @@ namespace NoName
             }
         }
 
-        protected override Color BodyColor => state == State.Warn && flash <= 0 ? new Color(1, 0.2f, 0.2f) : base.BodyColor;
+        protected override Color BodyColor => state == State.Warn && flash <= 0 ? new Color(1, 0.35f, 0.3f) : base.BodyColor;
+
+        protected override void DrawBody(Painter p, Vector2 c, float r)
+        {
+            var col = BodyColor;
+            var dark = col.Dark(0.35f);
+            // Beine
+            foreach (var x in new[] { -0.7f, -0.3f, 0.3f, 0.7f })
+                Art.Box(p, new Rect(c.x + x * r - r * 0.12f, c.y + r * 0.25f, r * 0.24f, r * 0.5f), dark, 2);
+            // Körper
+            Art.Ellipse(p, c, r * 1.15f, r * 0.75f, Art.OUT);
+            Art.Ellipse(p, c, r * 1.08f, r * 0.68f, col);
+            // Borsten
+            for (var i = 0; i < 5; i++) p.Line(c + new Vector2(-r * 0.6f + i * r * 0.3f, -r * 0.6f), c + new Vector2(-r * 0.5f + i * r * 0.3f, -r * 0.85f), dark, 4);
+            // Kopf mit Rüssel und Hauern
+            var hd = c + new Vector2(r * 0.95f, -r * 0.1f);
+            Art.Circle(p, hd, r * 0.5f, col, 3);
+            Art.Poly(p, new[] { hd + new Vector2(-r * 0.2f, -r * 0.45f), hd + new Vector2(-r * 0.05f, -r * 0.8f), hd + new Vector2(r * 0.1f, -r * 0.4f) }, dark, 2);
+            Art.Ellipse(p, hd + new Vector2(r * 0.42f, r * 0.12f), r * 0.2f, r * 0.15f, Pal.Hex("e8a0a0"));
+            p.Circle(hd + new Vector2(r * 0.42f, r * 0.12f), r * 0.04f, Art.OUT, 8);
+            p.Line(hd + new Vector2(r * 0.3f, r * 0.3f), hd + new Vector2(r * 0.5f, r * 0.05f), Color.white, 4);
+            p.Circle(hd + new Vector2(r * 0.05f, -r * 0.12f), r * 0.08f, Art.OUT, 8);
+        }
     }
 
     /// Räuber: nähert sich bis ~4 m und wirft Geschosse (flieht nicht).
     public class Bandit : Enemy
     {
         float cd = 1;
-        protected override void OnSetup() => color = new Color(0.9f, 0.25f, 0.25f);
+        protected override void OnSetup()
+        {
+            color = new Color(0.9f, 0.25f, 0.25f);
+            AddPicture(bossKind > 0 ? "unit_bandit_boss" : "unit_bandit");
+        }
 
         protected override void Behave(float dt)
         {
@@ -469,8 +546,9 @@ namespace NoName
 
         protected override void Paint(Painter p, Vector2 c)
         {
-            p.Circle(c, 8, new Color(1, 0.85f, 0.3f), 16);
-            p.Arc(c, 8, 0, Mathf.PI * 2, 16, new Color(0.08f, 0.08f, 0.15f), 3);
+            p.Circle(c, 9, Pal.Hex("8a8f99"), 16);
+            p.Circle(c + new Vector2(-2, -2), 4, Pal.Hex("c8ccd4"), 10);
+            p.Arc(c, 9, 0, Mathf.PI * 2, 16, Art.OUT, 3);
         }
     }
 

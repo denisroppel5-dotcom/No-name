@@ -79,29 +79,36 @@ namespace NoName
         public static Text Ink(Transform parent, string text, int size, TextAnchor align = TextAnchor.MiddleCenter) =>
             Label(parent, text, size, Pal.Ink, false, align);
 
-        /// Abgerundeter Hintergrund, der seinen Eltern-Bereich füllt.
-        public static ShapeView Panel(Transform parent, Color fill, Color? border = null, float bw = 6, float rad = 12)
+        /// Hintergrund, der seinen Eltern-Bereich füllt. Pergament und Holz kommen als gezeichnete Grafik,
+        /// andere Farben (z. B. Seltenheitsrahmen) werden selbst gezeichnet.
+        public static MaskableGraphic Panel(Transform parent, Color fill, Color? border = null, float bw = 6, float rad = 12)
         {
-            var b = border ?? Pal.WoodDark;
-            var s = ShapeView.Create(parent, p => p.Panel(new Rect(Vector2.zero, p.Size), fill, rad, b, bw), "Panel");
-            Fill(s);
-            s.transform.SetAsFirstSibling();
-            s.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            return s;
+            MaskableGraphic g;
+            var sprite = border == null ? (fill == Pal.Parchment ? "panel_beige" : fill == Pal.WoodDark || fill == Pal.Wood || fill == Pal.Leather ? "panel_brown" : null) : null;
+            if (sprite != null) g = Sprites.Sliced(parent, sprite);
+            else
+            {
+                var b = border ?? Pal.WoodDark;
+                g = ShapeView.Create(parent, p => p.Panel(new Rect(Vector2.zero, p.Size), fill, rad, b, bw), "Panel");
+                Fill(g);
+            }
+            g.name = "Panel";
+            g.transform.SetAsFirstSibling();
+            g.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return g;
         }
 
         public static Button Button(Transform parent, string text, Color color, Vector2 size, int fontSize = 44, Action onClick = null)
         {
             var rt = Node(parent, "Button:" + text);
             rt.sizeDelta = size;
-            var bg = rt.gameObject.AddShape();
+            var brown = color == Pal.Leather || color == Pal.WoodDark || color == Pal.Wood;
+            var bg = Sprites.Sliced(rt, brown ? "buttonLong_brown" : "buttonLong_beige", 1.4f);
             bg.raycastTarget = true;
-            bg.paint = p =>
-            {
-                var r = new Rect(Vector2.zero, p.Size);
-                p.Panel(new Rect(r.x + 2, r.y + 6, r.width - 4, r.height - 6), new Color(0, 0, 0, 0.35f), 14, Color.clear, 0);
-                p.Panel(new Rect(r.x, r.y, r.width, r.height - 6), color, 14, Pal.Gold.Dark(0.35f), 6);
-            };
+            bg.color = brown ? Color.white
+                : color == Pal.Green ? new Color(0.62f, 0.92f, 0.45f)
+                : color == Pal.Red ? new Color(1f, 0.58f, 0.48f)
+                : color.Light(0.45f);
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             var cb = b.colors;

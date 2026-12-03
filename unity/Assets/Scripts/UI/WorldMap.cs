@@ -31,10 +31,11 @@ namespace NoName
         {
             var rt = Ui.Node(parent, "WorldMap");
             var map = rt.gameObject.AddComponent<WorldMap>();
-            var view = rt.gameObject.AddShape();
-            view.raycastTarget = true;
-            view.paint = map.Paint;
+            var hit = rt.gameObject.AddShape();
+            hit.raycastTarget = true; // unsichtbare Klickfläche
             Ui.Size(map, -1, TotalHeight);
+            map.BuildSprites();
+            Ui.Fill(ShapeView.Create(rt, map.Paint, "Drawing"));
             // Beschriftungen als echte Texte (Bänder werden darunter gezeichnet)
             map.AddBanner(new Vector2(0.28f, -30), "Deine Burg", 22, true);
             map.AddBanner(new Vector2(0.72f, -40), "Turm der Wellen", 22, true);
@@ -52,6 +53,67 @@ namespace NoName
             rt.anchorMin = rt.anchorMax = new Vector2(at.x, 0);
             rt.sizeDelta = new Vector2(400, fs * 1.4f);
             rt.anchoredPosition = new Vector2(0, fromBottom ? -at.y : at.y);
+        }
+
+        static readonly (string tile, Color tint)[] Grounds =
+        {
+            ("tile_57", Color.white), ("tile_58", new Color(0.55f, 0.75f, 0.6f)), ("tile_01", Color.white),
+            ("tile_29", Color.white), ("tile_13", new Color(0.75f, 0.45f, 0.38f)), ("tile_15", new Color(0.5f, 0.4f, 0.75f)),
+        };
+
+        /// Boden-Kacheln und gezeichnete Grafiken (Kenney) unter der Zeichnung.
+        void BuildSprites()
+        {
+            var g = Ui.Node(transform, "Ground");
+            Ui.Fill(g);
+            Strip(g, 0, StartH, "tile_57", Color.white);
+            for (var i = 0; i < Worlds.Length; i++) Strip(g, StartH + BandH * i, BandH, Grounds[i].tile, Grounds[i].tint);
+            // Start: Burg und Turm
+            Deco(g, 0.28f, 40, "struct_06", 170);
+            Deco(g, 0.72f, 60, "struct_05", 170);
+            for (var k = 0; k < 6; k++) Deco(g, k < 3 ? 0.04f + k * 0.05f : 0.88f + (k - 3) * 0.05f, 20 + (k % 2) * 90, "env_0" + (1 + k % 3), 80);
+            // Sonnenwiese
+            var b0 = StartH;
+            Deco(g, 0.82f, b0 + BandH * 0.18f, "struct_14", 170);
+            Deco(g, 0.6f, b0 + BandH * 0.12f, "struct_17", 120);
+            string[] trees = { "env_01", "env_02", "env_03" };
+            for (var k = 0; k < 5; k++) Deco(g, 0.08f + k * 0.11f, b0 + BandH * (0.35f + (k % 2) * 0.1f), trees[k % 3], 90);
+            // Pilzwald: dichter Wald
+            var b1 = StartH + BandH;
+            for (var k = 0; k < 9; k++) Deco(g, 0.05f + k * 0.11f, b1 + 30 + (k % 3) * 55, trees[(k + 1) % 3], 80).color = new Color(0.6f, 0.8f, 0.65f);
+            // Wüste: Felsen
+            var b2 = StartH + BandH * 2;
+            Deco(g, 0.62f, b2 + 50, "env_15", 110);
+            Deco(g, 0.9f, b2 + 150, "env_14", 80);
+            // Frost: graue Felsen
+            var b3 = StartH + BandH * 3;
+            Deco(g, 0.15f, b3 + 40, "env_08", 110);
+            Deco(g, 0.85f, b3 + 60, "env_07", 90);
+            // Vulkan: Feuer
+            var b4 = StartH + BandH * 4;
+            for (var k = 0; k < 4; k++) Deco(g, 0.15f + k * 0.23f, b4 + 30 + (k % 2) * 60, "env_20", 70);
+        }
+
+        static void Strip(Transform parent, float bottom, float height, string tile, Color tint)
+        {
+            var holder = Ui.Node(parent, "Band");
+            holder.anchorMin = new Vector2(0, 0);
+            holder.anchorMax = new Vector2(1, 0);
+            holder.offsetMin = new Vector2(0, bottom);
+            holder.offsetMax = new Vector2(0, bottom + height);
+            Sprites.Tiled(holder, tile, 0.8f).color = tint;
+        }
+
+        /// Bild mit Fuß bei (Anteil der Breite, Abstand vom unteren Rand).
+        static Image Deco(Transform parent, float fx, float fromBottom, string sprite, float size)
+        {
+            var img = Sprites.Image(parent, sprite);
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(fx, 0);
+            rt.pivot = new Vector2(0.5f, 0);
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = new Vector2(0, fromBottom);
+            return img;
         }
 
         Rect Band(int i) => new(0, size.y - StartH - BandH * (i + 1), size.x, BandH);
@@ -88,9 +150,6 @@ namespace NoName
         {
             size = p.Size;
             var w = size.x;
-            p.Rect(new Rect(0, size.y - StartH, w, StartH), Pal.Hex("7fbf55"));
-            Art.Building(p, "rathaus", V(w * 0.28f, size.y - 50), 0.75f);
-            Art.Tower(p, TowerPos, 1.3f);
             Banner(p, V(w * 0.28f, size.y - 30), "Deine Burg", 22);
             Banner(p, TowerPos + V(0, 30), "Turm der Wellen", 22);
             for (var i = 0; i < Worlds.Length; i++) PaintWorld(p, i, Band(i));
@@ -117,11 +176,9 @@ namespace NoName
             }
         }
 
-        static void Ground(Painter p, Rect r, Color top, Color bottom)
-        {
-            p.Rect(new Rect(r.x, r.y, r.width, r.height / 2), top);
-            p.Rect(new Rect(r.x, r.y + r.height / 2, r.width, r.height / 2), bottom);
-        }
+        // Boden kommt jetzt aus Kacheln; hier nur ein leichter Schatten oben im Band
+        static void Ground(Painter p, Rect r, Color top, Color bottom) =>
+            p.Rect(new Rect(r.x, r.y, r.width, 70), new Color(0, 0, 0, 0.12f));
 
         static void PaintWorld(Painter p, int i, Rect r)
         {
@@ -134,16 +191,6 @@ namespace NoName
                     Ground(p, r, Pal.Hex("9fd36a"), Pal.Hex("86c454"));
                     var flowers = new[] { Color.white, Pal.Hex("ffd84a"), Pal.Hex("ff7aa8") };
                     for (var k = 0; k < 40; k++) p.Circle(o + V(Rf() * r.width, 90 + Rf() * (r.height - 100)), 5, flowers[k % 3], 10);
-                    var m = o + V(r.width * 0.82f, r.height * 0.8f);
-                    Art.Poly(p, new[] { m + V(-30, 0), m + V(-20, -100), m + V(20, -100), m + V(30, 0) }, Pal.Parchment);
-                    for (var a = 0; a < 4; a++)
-                    {
-                        var ang = a * Mathf.PI / 2 + 0.4f;
-                        var d = V(Mathf.Cos(ang), Mathf.Sin(ang)) * 70;
-                        p.Line(m + V(0, -100), m + V(0, -100) + d, Art.OUT, 10);
-                        p.Line(m + V(0, -100), m + V(0, -100) + d, Art.WOODC, 6);
-                    }
-                    for (var k = 0; k < 4; k++) Art.Tree(p, o + V(60 + k * 120, r.height * 0.55f + (k % 2) * 40), 1f);
                     Art.Circle(p, o + V(r.width * 0.2f, r.height * 0.85f), 18, Pal.Hex("5ed14a"), 3);
                     break;
                 case 1: // Pilzwald

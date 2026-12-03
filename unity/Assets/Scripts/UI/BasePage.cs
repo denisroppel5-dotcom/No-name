@@ -90,7 +90,7 @@ namespace NoName
             var bar = Ui.HBox(parent, 6, 8, "Resources");
             bar.childForceExpandWidth = true;
             Ui.Panel(bar.transform, Pal.WoodDark, null, 0, 0);
-            Ui.Size(bar, -1, 56);
+            Ui.Size(bar, -1, 64, -1, 0);
             foreach (var res in new[] { "food", "wood", "stone", "ore", "gold" })
             {
                 var chip = Ui.HBox(bar.transform, 4, 0, "Chip:" + res);
@@ -105,6 +105,7 @@ namespace NoName
         void DetailPanel(Transform parent)
         {
             var box = Ui.VBox(parent, 4, 22, "Detail");
+            Ui.Size(box, -1, -1, -1, 0);
             Ui.Panel(box.transform, Pal.Parchment);
             title = Ui.Ink(box.transform, "", 34);
             info = Ui.Ink(box.transform, "", 20);
@@ -146,18 +147,20 @@ namespace NoName
                 var bid = id;
                 var tile = Ui.Node(h.transform, "Tab:" + id);
                 Ui.Size(tile, 112, 112);
+                Sprites.Sliced(tile, "buttonSquare_brown", 1.3f);
                 ShapeView bg = null;
                 bg = ShapeView.Create(tile, p =>
                 {
-                    var on = selected == bid;
-                    p.Panel(new Rect(Vector2.zero, p.Size), on ? Pal.Leather : Pal.WoodDark, 10, on ? Pal.Gold : Pal.Gold.Dark(0.5f), on ? 4 : 2);
+                    if (selected == bid) p.Panel(new Rect(Vector2.zero, p.Size), new Color(1, 0.85f, 0.3f, 0.25f), 12, Pal.Gold, 5);
                 }, "Bg");
                 Ui.Fill(bg);
                 bg.raycastTarget = true;
                 var btn = tile.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bg;
                 btn.onClick.AddListener(() => SelectBuilding(bid));
-                Ui.Fill(Icons.Create(tile, "building", id, 0), 0, 0, 0, 26);
+                var pic = Sprites.Image(tile, CastleView.Look[id].sprite, "Icon:" + id);
+                pic.preserveAspect = true;
+                Ui.Fill(pic, 6, 0, 6, 22);
                 var l = Ui.Label(tile, Economy.Name(id), 17);
                 Ui.Bottom(l, 28);
                 tabs[id] = bg;

@@ -179,6 +179,8 @@ namespace NoName
         {
             var rt = Ui.Fill(Ui.Node(parent, "Hud"));
             var h = rt.gameObject.AddComponent<Hud>();
+            var top = Ui.Top(Ui.Node(rt, "TopBar"), 104);
+            Ui.Fill(Sprites.Sliced(top, "panel_brown"), -8, -8, -8, 0);
             var hpBar = ShapeView.Create(rt, p => Bar(p, (float)(h.hp / h.maxHp), new Color(0.3f, 0.85f, 0.35f)), "HpBar");
             Place(hpBar, 24, 24, 400, 40);
             h.waveLabel = Ui.Label(rt, "Welle 1", 40);
@@ -277,7 +279,9 @@ namespace NoName
             var size = ((RectTransform)transform).rect.size;
             arena = new Rect(16, 160, size.x - 32, size.y - 180);
             var a = arena;
-            Ui.Fill(ShapeView.Create(transform, p => PaintArena(p, a), "Arena"));
+            Ui.Fill(ShapeView.Create(transform, p => Art.Wood(p, new Rect(Vector2.zero, p.Size)), "Wood"));
+            BuildArena(a);
+            Ui.Fill(ShapeView.Create(transform, p => PaintFrame(p, a), "Frame"));
             world = Ui.Fill(Ui.Node(transform, "World"));
             hero = Hero.Create(world);
             hero.arena = arena;
@@ -311,24 +315,53 @@ namespace NoName
             director.Start(start);
         }
 
-        static void PaintArena(Painter p, Rect arena)
+        /// Gras-Kacheln, Bäume am Rand, ein paar Steine und Büsche.
+        void BuildArena(Rect a)
         {
-            Art.Wood(p, new Rect(Vector2.zero, p.Size));
-            p.Rect(arena, Pal.Hex("a8825a"));
-            for (var i = 0; i < 60; i++)
+            var g = Ui.Node(transform, "Arena");
+            g.anchorMin = g.anchorMax = new Vector2(0, 1);
+            g.pivot = new Vector2(0, 1);
+            g.anchoredPosition = new Vector2(a.x, -a.y);
+            g.sizeDelta = a.size;
+            g.gameObject.AddComponent<RectMask2D>();
+            Sprites.Tiled(g, "tile_57", 0.8f);
+            var rng = new System.Random(11);
+            string[] trees = { "env_01", "env_02", "env_03" };
+            float R() => (float)rng.NextDouble();
+            // Bäume ragen von den Seiten herein
+            for (var y = 30f; y < a.height + 80; y += 70 + R() * 30)
             {
-                var c = arena.position + new Vector2((i * 173f) % arena.width, (i * 311f) % arena.height);
-                var r = 8f + (i * 7f) % 9f;
-                p.Circle(c, r, Pal.Hex("94704b"), 16);
-                p.Arc(c, r, 0, Mathf.PI * 2, 16, Pal.Hex("7d5c3c"), 2);
+                Sprites.Place(g, trees[rng.Next(3)], new Vector2(-10 + R() * 24, y), 80 + R() * 30);
+                Sprites.Place(g, trees[rng.Next(3)], new Vector2(a.width + 10 - R() * 24, y + 30), 80 + R() * 30);
             }
+            for (var x = 60f; x < a.width - 40; x += 80 + R() * 40) Sprites.Place(g, trees[rng.Next(3)], new Vector2(x, 40 + R() * 10), 80 + R() * 20);
+            string[] small = { "env_06", "env_12", "env_19", "env_21", "env_06" };
+            for (var i = 0; i < 9; i++)
+                Sprites.Place(g, small[i % small.Length], new Vector2(70 + R() * (a.width - 140), 120 + R() * (a.height - 160)), 46 + R() * 16).color = new Color(1, 1, 1, 0.9f);
+        }
+
+        static void PaintFrame(Painter p, Rect arena)
+        {
             p.RectOutline(arena, Pal.WoodDark, 14);
             p.RectOutline(new Rect(arena.x + 7, arena.y + 7, arena.width - 14, arena.height - 14), Pal.Gold.Dark(0.45f), 3);
         }
 
+        readonly List<Entity> depth = new();
+
         void Update()
         {
             if (!over) director.Tick(Time.deltaTime);
+        }
+
+        // Wer weiter unten steht, wird davor gezeichnet
+        void LateUpdate()
+        {
+            depth.Clear();
+            foreach (Transform t in world)
+                if (t.TryGetComponent<Entity>(out var e)) depth.Add(e);
+            depth.Sort((a, b) => a.pos.y.CompareTo(b.pos.y));
+            for (var i = 0; i < depth.Count; i++)
+                if (depth[i].transform.GetSiblingIndex() != i) depth[i].transform.SetSiblingIndex(i);
         }
 
         void OnApplicationFocus(bool focus)

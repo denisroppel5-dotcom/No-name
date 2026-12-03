@@ -147,11 +147,11 @@ namespace NoName
                 var bid = id;
                 var tile = Ui.Node(h.transform, "Tab:" + id);
                 Ui.Size(tile, 112, 112);
-                Sprites.Sliced(tile, "buttonSquare_brown", 1.3f);
+                Ui.Fill(ShapeView.Create(tile, p => p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), Ui.CardDark, 18, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.3f), 2), "Card"));
                 ShapeView bg = null;
                 bg = ShapeView.Create(tile, p =>
                 {
-                    if (selected == bid) p.Panel(new Rect(Vector2.zero, p.Size), new Color(1, 0.85f, 0.3f, 0.25f), 12, Pal.Gold, 5);
+                    if (selected == bid) p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), new Color(1, 0.85f, 0.3f, 0.2f), 18, Pal.Gold, 4);
                 }, "Bg");
                 Ui.Fill(bg);
                 bg.raycastTarget = true;

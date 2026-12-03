@@ -8,8 +8,8 @@ namespace NoName
     public static class Ui
     {
         static Font font;
-        /// Mittelalter-Schrift „MedievalSharp“ (SIL Open Font License, siehe Resources/Fonts/OFL.txt).
-        public static Font Font => font ??= Resources.Load<Font>("Fonts/MedievalSharp") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// Runde, moderne Schrift „Fredoka“ SemiBold (SIL Open Font License, siehe Resources/Fonts/OFL_Fredoka.txt).
+        public static Font Font => font ??= Resources.Load<Font>("Fonts/Fredoka-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public static RectTransform Node(Transform parent, string name = "Node")
         {
@@ -68,12 +68,23 @@ namespace NoName
             t.supportRichText = false;
             if (outline)
             {
-                var o = rt.gameObject.AddComponent<Outline>();
-                o.effectColor = Pal.Outline;
-                var d = Mathf.Max(size / 14f, 1.5f);
-                o.effectDistance = new Vector2(d, -d);
+                // weicher, schmaler Schatten statt dickem Umriss – wirkt moderner und schärfer
+                var o = rt.gameObject.AddComponent<Shadow>();
+                o.effectColor = new Color(0, 0, 0, 0.55f);
+                o.effectDistance = new Vector2(0, -Mathf.Max(size / 16f, 1.5f));
             }
             return t;
+        }
+
+        /// Kräftiger Umriss für Text direkt auf dem Spielfeld (z. B. Schadenszahlen).
+        public static void Outlined(Text t)
+        {
+            var sh = t.GetComponent<Shadow>();
+            if (sh != null) UnityEngine.Object.DestroyImmediate(sh);
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = Pal.Outline;
+            var d = Mathf.Max(t.fontSize / 16f, 1.5f);
+            o.effectDistance = new Vector2(d, -d);
         }
 
         /// Dunkle Tinte auf Pergament.
@@ -82,34 +93,65 @@ namespace NoName
 
         /// Hintergrund, der seinen Eltern-Bereich füllt. Pergament und Holz kommen als gezeichnete Grafik,
         /// andere Farben (z. B. Seltenheitsrahmen) werden selbst gezeichnet.
+        public static readonly Color Card = Pal.Hex("f8eed9");
+        public static readonly Color CardDark = Pal.Hex("2b1a0d");
+
+        /// Moderne Karte mit runden Ecken und weichem Schatten, füllt den Eltern-Bereich.
+        /// Pergament = helle Karte, Holz/Leder = dunkle Karte, andere Farben mit eigenem Rand.
         public static MaskableGraphic Panel(Transform parent, Color fill, Color? border = null, float bw = 6, float rad = 12)
         {
-            MaskableGraphic g;
-            var sprite = border == null ? (fill == Pal.Parchment ? "panel_beige" : fill == Pal.WoodDark || fill == Pal.Wood || fill == Pal.Leather ? "panel_brown" : null) : null;
-            if (sprite != null) g = Sprites.Sliced(parent, sprite);
+            ShapeView g;
+            if (border == null && fill == Pal.Parchment)
+                g = ShapeView.Create(parent, p => CardShape(p, Card, Pal.Hex("e3cfa6"), 24), "Panel");
+            else if (border == null && (fill == Pal.WoodDark || fill == Pal.Wood || fill == Pal.Leather))
+                g = ShapeView.Create(parent, p =>
+                {
+                    if (rad <= 0) p.Rect(new Rect(Vector2.zero, p.Size), CardDark);
+                    else CardShape(p, CardDark, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.35f), 24);
+                }, "Panel");
             else
             {
                 var b = border ?? Pal.WoodDark;
-                g = ShapeView.Create(parent, p => p.Panel(new Rect(Vector2.zero, p.Size), fill, rad, b, bw), "Panel");
-                Fill(g);
+                g = ShapeView.Create(parent, p => p.Panel(new Rect(Vector2.zero, p.Size), fill, Mathf.Max(rad, 16), b, Mathf.Min(bw, 4)), "Panel");
             }
+            Fill(g);
             g.name = "Panel";
             g.transform.SetAsFirstSibling();
             g.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             return g;
         }
 
+        static void CardShape(Painter p, Color fill, Color border, float rad)
+        {
+            var r = new Rect(3, 2, p.Size.x - 6, p.Size.y - 8);
+            p.Panel(new Rect(r.x, r.y + 5, r.width, r.height), new Color(0, 0, 0, 0.22f), rad, Color.clear, 0);
+            p.Panel(r, fill, rad, border, 2);
+        }
+
+        /// Moderner Knopf: runde Pille mit leichter Unterkante, Farbe je nach Zweck.
+        static void ButtonShape(Painter p, Color c)
+        {
+            var r = new Rect(2, 2, p.Size.x - 4, p.Size.y - 6);
+            var rad = Mathf.Min(r.height / 2, 26);
+            p.Panel(new Rect(r.x, r.y + 5, r.width, r.height), c.Dark(0.35f), rad, Color.clear, 0);
+            p.Panel(r, c, rad, Color.clear, 0);
+            p.Panel(new Rect(r.x + 6, r.y + 4, r.width - 12, r.height * 0.42f), new Color(1, 1, 1, 0.13f), rad - 4, Color.clear, 0);
+        }
+
+        static Color ButtonColor(Color color) =>
+            color == Pal.Green ? Pal.Hex("4c9a2a")
+            : color == Pal.Red ? Pal.Hex("c2452f")
+            : color == Pal.Leather || color == Pal.Wood || color == Pal.WoodDark ? Pal.Hex("6b4426")
+            : color;
+
         public static Button Button(Transform parent, string text, Color color, Vector2 size, int fontSize = 44, Action onClick = null)
         {
             var rt = Node(parent, "Button:" + text);
             rt.sizeDelta = size;
-            var brown = color == Pal.Leather || color == Pal.WoodDark || color == Pal.Wood;
-            var bg = Sprites.Sliced(rt, brown ? "buttonLong_brown" : "buttonLong_beige", 1.4f);
+            var col = ButtonColor(color);
+            var bg = ShapeView.Create(rt, p => ButtonShape(p, col), "Bg");
+            Fill(bg);
             bg.raycastTarget = true;
-            bg.color = brown ? Color.white
-                : color == Pal.Green ? new Color(0.62f, 0.92f, 0.45f)
-                : color == Pal.Red ? new Color(1f, 0.58f, 0.48f)
-                : color.Light(0.45f);
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             var cb = b.colors;

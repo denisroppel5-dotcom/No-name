@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ca6eeca1146254cfd9006ac420916f6a
+guid: de5a80b78f25a4c2db4c3f091432534f
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - MedievalSharp
+  - Fredoka
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

@@ -110,6 +110,7 @@ namespace NoName
         public static void Spawn(Transform parent, Vector2 at, double amount, bool crit)
         {
             var l = Ui.Label(parent, Math.Round(amount).ToString(), crit ? 44 : 30, crit ? new Color(1, 0.85f, 0.1f) : Color.white);
+            Ui.Outlined(l);
             var rt = (RectTransform)l.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
             rt.sizeDelta = new Vector2(160, 60);

@@ -16,8 +16,12 @@ namespace NoName.EditorTools
             ti.alphaIsTransparency = true;
             ti.filterMode = FilterMode.Bilinear;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
-            ti.spritePixelsPerUnit = 100;
             var name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            // Karten-Grafiken liegen in doppelter Auflösung (256 statt 128 Pixel) für scharfe iPhone-Bildschirme;
+            // gleiche Größe im Spiel, deshalb passend mehr Pixel pro Einheit.
+            ti.GetSourceTextureWidthAndHeight(out var w, out _);
+            var hd = (name.StartsWith("tile_") || name.StartsWith("struct_") || name.StartsWith("env_")) && w > 128;
+            ti.spritePixelsPerUnit = hd ? 100f * w / 128f : 100;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);
             settings.spriteMeshType = SpriteMeshType.FullRect;

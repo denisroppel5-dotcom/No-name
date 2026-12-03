@@ -51,11 +51,16 @@ func _ready() -> void:
 	_listen_page_visibility()
 
 func _draw() -> void:
-	draw_rect(arena, Color(0.45, 0.78, 0.35))
-	for i in 40:
+	# Hintergrund: Holz außen, Arena aus gestampfter Erde mit Pflastersteinen, Palisade als Rand
+	UiKit.draw_wood(self, Rect2(Vector2.ZERO, get_viewport_rect().size))
+	draw_rect(arena, Color("a8825a"))
+	for i in 60:
 		var p := arena.position + Vector2(fmod(i * 173.0, arena.size.x), fmod(i * 311.0, arena.size.y))
-		draw_circle(p, 6, Color(0.38, 0.7, 0.3))
-	draw_rect(arena, UiKit.OUTLINE, false, 6.0)
+		var r := 8.0 + fmod(i * 7.0, 9.0)
+		draw_circle(p, r, Color("94704b"))
+		draw_arc(p, r, 0, TAU, 16, Color("7d5c3c"), 2.0)
+	draw_rect(arena, UiKit.WOOD_DARK, false, 14.0)
+	draw_rect(arena.grow(-7), UiKit.GOLD.darkened(0.45), false, 3.0)
 
 func _on_wave_cleared(w: int) -> void:
 	_waves_cleared = w
@@ -84,7 +89,7 @@ func _pause() -> void:
 	if _over or _pause_menu != null:
 		return
 	get_tree().paused = true
-	_pause_menu = Overlay.new().build("Pause", ["Welle %d" % director.wave], [["resume", "Weiter", Color(0.3, 0.8, 0.4)], ["quit", "Aufgeben", Color(0.9, 0.35, 0.35)]])
+	_pause_menu = Overlay.new().build("Pause", ["Welle %d" % director.wave], [["resume", "Weiter", Color("4f7a2e")], ["quit", "Aufgeben", Color("8e2b1e")]])
 	add_child(_pause_menu)
 	_pause_menu.chosen.connect(func(id):
 		_pause_menu.queue_free()
@@ -99,7 +104,7 @@ func _end_run() -> void:
 	_over = true
 	get_tree().paused = true  # Kampf einfrieren, nur das Ergebnisfenster läuft weiter
 	if _test_run:
-		var t := Overlay.new().build("Testlauf", ["Bis Welle %d" % _waves_cleared, "(zählt nicht als Rekord)"], [["menu", "Menü", Color(0.4, 0.5, 0.9)]])
+		var t := Overlay.new().build("Testlauf", ["Bis Welle %d" % _waves_cleared, "(zählt nicht als Rekord)"], [["menu", "Zur Burg"]])
 		add_child(t)
 		t.chosen.connect(func(_id): _leave(MENU_SCENE))
 		return
@@ -109,7 +114,7 @@ func _end_run() -> void:
 	if not result["new_record"]:
 		lines.append("Rekord: Welle %d" % result["previous_record"])
 	var title := "Neuer Rekord!" if result["new_record"] else "Besiegt!"
-	var over := Overlay.new().build(title, lines, [["again", "Nochmal"], ["menu", "Menü", Color(0.4, 0.5, 0.9)]])
+	var over := Overlay.new().build(title, lines, [["again", "Nochmal", Color("4f7a2e")], ["menu", "Zur Burg"]])
 	add_child(over)
 	if result["new_record"]:
 		over.pulse_title()

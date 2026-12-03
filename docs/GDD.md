@@ -6,7 +6,7 @@ Stand: 03.12.2026 · Team: Denis (Produzent, Game-Design, Tests, Grafik-Auswahl)
 
 ## 0. Kurzfassung
 
-Hochformat-Action-RPG für iOS/Android, mit einer Hand spielbar, im fröhlichen Comic-Stil. Man kämpft in kurzen Gefechten, sammelt Rüstung, Waffen und Artefakte, levelt sie, baut eine Basis aus, die passiv Ressourcen erzeugt, und reist in immer gefährlichere Gebiete. Der Endlos-Modus ist die Rekordjagd.
+Hochformat-Action-RPG im **Mittelalter-Setting**, mit einer Hand spielbar, im fröhlichen Comic-Stil. Man kämpft in kurzen Gefechten, sammelt Rüstung, Waffen und Artefakte und levelt sie. Man baut eine Basis aus, die passiv Ressourcen erzeugt und gegen Angreifer verteidigt werden muss. Man reist in andere Welten, um dort Dungeons zu bestreiten. Der Endlos-Modus ist die Rekordjagd.
 
 **Rahmen:** Hobbyprojekt, keine Monetarisierung, keine Werbung, keine Energie-Systeme, offline, Speicherstand nur auf dem Gerät.
 
@@ -208,11 +208,41 @@ Nahrung 60 · Holz 60 · Stein 40 · Erz 20 · Gold 50.
 
 **Offline:** Beim Öffnen wird die vergangene Zeit berechnet, bis zur Lager-Grenze, und als „Willkommen zurück“-Fenster gezeigt.
 
+### 6.1 Verteidigung der Basis (Wunsch Denis, 03.12.: beides)
+
+Gegner versuchen, die Basis einzunehmen. **Gebäude werden nie zerstört.** Verloren gehen nur gelagerte Ressourcen. So frustriert es nicht.
+
+**Verteidigungsgebäude:**
+
+| Gebäude | Wirkung |
+|---|---|
+| Palisade/Mauer | Verteidigungswert; im Überfall eine Barriere, die Gegner erst einreißen müssen |
+| Tor | Verteidigungswert; im Überfall der Eingang, auf den Gegner zulaufen |
+| Wachturm | Verteidigungswert; im Überfall Bogenschütze, schießt automatisch |
+| Kaserne | Verteidigungswert; im Überfall 2–4 Soldaten, die mitkämpfen |
+
+**Verteidigungswert** = Summe aus Gebäudestufen × Faktor (Werte in `data/buildings.json`).
+
+**A) Angriffe im Hintergrund:**
+- Alle 8 Stunden kommt ein Angriff, auch offline; er wird beim Öffnen nachberechnet.
+- Die Angriffsstärke wächst mit der Rathaus-Stufe und mit der Zeit.
+- Ist der Verteidigungswert höher, wird der Angriff abgewehrt: kleine Belohnung (Gold).
+- Ist er niedriger, wird geplündert: 10–30 % der gelagerten Ressourcen, je nach Unterschied.
+- Das Ergebnis steht im „Willkommen zurück“-Fenster.
+
+**B) Überfall zum Selberspielen:**
+- Ein **Bedrohungsbalken** im Base-Reiter füllt sich über etwa 24 Stunden.
+- Ist er voll, steht ein Überfall an. Man kann ihn jederzeit starten.
+- Ein voller Balken zählt bei Angriffen im Hintergrund als zusätzliche Bedrohung (+50 % Stärke). Das ist der Anreiz, den Überfall selbst zu spielen.
+- **Ablauf:** 3–5 Wellen Gegner laufen auf das Tor zu. Der Held kämpft wie im Endlos-Modus; Türme schießen, Soldaten kämpfen mit.
+- **Sieg:** gute Beute (Ressourcen, Chance auf Artefakt), der Balken wird geleert, 24 Stunden Ruhe vor Angriffen im Hintergrund.
+- **Niederlage:** Plünderung wie in A, der Balken wird trotzdem geleert.
+
 ---
 
-## 7. Reisen: Weltkarte
+## 7. Reisen: Welten & Dungeons
 
-6 Gebiete mit je 10 Stages. Stage 5 hat einen Mini-Boss, Stage 10 den Gebietsboss. Eine Stage besteht aus 3 kurzen Wellen und dauert 1–2 Minuten.
+Über den Reiter **Reisen** reist man in andere **Welten**; jede Welt hat ihre eigenen **Dungeons**. Es gibt 6 Welten (die „Gebiete“ unten) mit je 10 Dungeons. Dungeon 5 hat einen Mini-Boss, Dungeon 10 den Weltenboss. Ein Dungeon besteht aus 3 kurzen Räumen bzw. Wellen und dauert 1–2 Minuten. Belohnung sind Rüstungsteile, Waffen und Artefakte; je schwerer die Welt, desto besser. Der **Turm der Wellen** (Endlos-Modus) ist ein besonderer Ort auf der Weltkarte.
 
 | # | Gebiet | Look | Gegner | Mini-Boss / Boss | empf. Heldenstufe |
 |---|---|---|---|---|---|
@@ -314,8 +344,14 @@ Insgesamt etwa **35 Meilensteine mit ~100 Stufen**, definiert in `data/milestone
 
 **Grundregel:** Alles, was man oft tippt, liegt im unteren 40 %-Bereich. Oben ist nur Anzeige: Ressourcen, Titel, Lebensbalken.
 
-**Navigationsleiste unten** auf allen Haupt-Bildschirmen außer im Kampf:
-`[ Basis ] [ Karte ] [ ⚔ Endlos ] [ Held ] [ Meilensteine ]`
+**Reiter unten** auf allen Haupt-Bildschirmen außer im Kampf (Wunsch Denis, 03.12.):
+`[ Held ] [ Reisen ] [ Base ] [ Fortschritt ]`
+- **Held:** Rüstung, Waffen, Artefakte, Werte
+- **Reisen:** Weltkarte mit Welten, Dungeons und dem Turm der Wellen (Endlos)
+- **Base:** Gebäude, Ressourcen, Verteidigung, Bedrohungsbalken
+- **Fortschritt:** Meilensteine und Rekorde
+
+**Look der Menüs:** brauner Hintergrund in Holz- und Leder-Optik, Pergament-Fenster, Gold- und Eisen-Akzente, Schrift creme bzw. gold mit dunklem Umriss.
 
 ### Start / Hauptmenü
 ```
@@ -424,6 +460,7 @@ Oben der Held groß und drehbar. Unten Reiter: [Körper] [Gesicht] [Haare] [Farb
 
 ## 12. Grafik & Ton
 
+- **Setting:** Mittelalter: Burgen, Holz, Stein, Fackeln, Banner. Menüs in Braun (siehe §11).
 - **Stil:** Comic, dicke dunkle Umrisse (3–4 px), kräftige gesättigte Farben, einfache Schatten (eine Schattenstufe), runde freundliche Formen, große Köpfe (etwa 1:3).
 - **Farbpalette:** pro Gebiet eine Leitfarbe (grün, türkis, sand, eisblau, orange-rot, violett). Seltenheitsfarben grau, blau, lila, gold überall gleich.
 - **„Juice“:** Treffer-Blitze, Schadenszahlen, kleiner Bildschirm-Wackler bei Krits und Bossen, Beute fliegt zum Helden, Vibration (abschaltbar).
@@ -518,10 +555,11 @@ Jede Phase endet mit einer **spielbaren Version auf dem Handy**.
 |---|---|---|
 | **0 – Fundament** | GitHub-Repo, Godot-Projekt, Ordnerstruktur, Daten laden, Speichern/Laden, CI mit Tests, Web-Build auf GitHub Pages, Symbol auf Denis' Home-Bildschirm | „Hallo No Name“ auf dem iPhone im Vollbild |
 | **1 – Kampf-Kern** | Joystick, Auto-Angriff, Schwert, 3 Gegnertypen, Schaden/LP, Endlos-Wellen inkl. Boss alle 5 Wellen, Rekord speichern | Endlos-Modus mit Platzhaltern, Rekord wird gespeichert |
+| **1b – Mittelalter-Rahmen** | brauner Mittelalter-Look, Reiter unten (Held · Reisen · Base · Fortschritt) mit Platzhalter-Seiten, Turm der Wellen unter Reisen, Arena in Mittelalter-Optik | Spiel fühlt sich schon wie das fertige an |
 | **2 – Beute & Inventar** | Drops, Seltenheiten, 5 Rüstungs-Slots, Waffen-Slot, Inventar-Bildschirm, Leveln, Zerlegen, Werte-Formeln, Set-Boni | Kämpfen → Beute → ausrüsten → stärker werden |
 | **3 – Held** | Paper-Doll-Held mit Skelett, sichtbare Ausrüstung, Einfärbung, Charakter-Editor, alle 4 Waffenklassen mit Fähigkeiten, Ausweichen | eigener Held, 4 spielbare Kampfstile |
 | **4 – Artefakte** | Artefakt-System, alle 100 Effekte, Slots, Splitter, Verbessern | Build-Planung mit Artefakten |
-| **5 – Basis** | Gebäude, Ressourcen, Offline-Produktion, Rathaus-Grenzen, Schmiede, Werkstatt, Taverne, Trainingsplatz | vollständiger Core Loop ohne Reisen |
+| **5 – Basis** | Gebäude, Ressourcen, Offline-Produktion, Rathaus-Grenzen, Schmiede, Werkstatt, Taverne, Trainingsplatz, Verteidigung (Angriffe im Hintergrund + spielbarer Überfall) | vollständiger Core Loop ohne Reisen |
 | **6 – Reisen** | Weltkarte, 6 Gebiete × 10 Stages, Gegner pro Gebiet, 12 Bosse, Kartenturm, Drop-Tabellen | ganzes Spiel inhaltlich komplett (mit Platzhaltern) |
 | **7 – Meilensteine** | Meilenstein-Übersicht, Fortschritt, Belohnungen, Königsornat, Statistik | alle Systeme fertig |
 | **8 – Grafik & Ton** | Comic-Grafik einbauen (Held, Sets, Gegner, Gebiete, UI), Effekte, Sound, Musik | schön! |

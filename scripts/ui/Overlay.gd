@@ -20,7 +20,7 @@ func build(title: String, lines: Array, buttons: Array) -> Overlay:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
-	var t := UiKit.label(title, 72, Color(1, 0.85, 0.2))
+	var t := UiKit.label(title, 72, UiKit.GOLD)
 	t.name = "Title"
 	box.add_child(t)
 	for line in lines:
@@ -29,7 +29,7 @@ func build(title: String, lines: Array, buttons: Array) -> Overlay:
 	spacer2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer2)
 	for b in buttons:
-		var btn := UiKit.button(b[1], b[2] if b.size() > 2 else Color(1, 0.75, 0.2))
+		var btn := UiKit.button(b[1], b[2] if b.size() > 2 else UiKit.LEATHER)
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		btn.pressed.connect(func(): chosen.emit(b[0]))
 		box.add_child(btn)

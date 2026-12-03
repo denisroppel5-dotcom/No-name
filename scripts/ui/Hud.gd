@@ -23,7 +23,7 @@ func _ready() -> void:
 	_wave_label.position = Vector2(430, 18)
 	_wave_label.size = Vector2(180, 52)
 	root.add_child(_wave_label)
-	var pause := UiKit.button("II", Color(0.4, 0.5, 0.9))
+	var pause := UiKit.button("II")
 	pause.custom_minimum_size = Vector2(80, 80)
 	pause.position = Vector2(620, 10)
 	pause.size = Vector2(80, 80)

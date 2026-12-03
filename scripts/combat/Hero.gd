@@ -39,8 +39,10 @@ func hurt(raw_attack: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var body := Color(1, 0.4, 0.4) if _hurt_flash > 0.0 else Color(0.25, 0.55, 1.0)
+	var body := Color(1, 0.4, 0.4) if _hurt_flash > 0.0 else Color(0.25, 0.45, 0.85)
 	draw_circle(Vector2.ZERO, RADIUS, body)
 	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 40, Color(0.08, 0.08, 0.15), 4.0)
-	draw_circle(Vector2(-8, -6), 4, Color.WHITE)
-	draw_circle(Vector2(8, -6), 4, Color.WHITE)
+	# Ritterhelm als Platzhalter
+	draw_arc(Vector2.ZERO, RADIUS - 4, PI, TAU, 20, UiKit.IRON, 8.0)
+	draw_rect(Rect2(-12, -6, 24, 5), UiKit.INK)
+	draw_circle(Vector2(0, -RADIUS - 2), 5, Color("c0392b"))

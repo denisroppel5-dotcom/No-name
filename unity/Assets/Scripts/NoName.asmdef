@@ -1,0 +1,6 @@
+{
+  "name": "NoName",
+  "rootNamespace": "NoName",
+  "references": ["UnityEngine.UI"],
+  "autoReferenced": true
+}

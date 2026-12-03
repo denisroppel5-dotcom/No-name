@@ -1,0 +1,6 @@
+{
+  "name": "NoName.Editor",
+  "references": ["NoName"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

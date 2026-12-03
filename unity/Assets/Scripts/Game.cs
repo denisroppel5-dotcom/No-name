@@ -69,8 +69,28 @@ namespace NoName
             var cam = new GameObject("Camera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false);
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Pal.WoodDark;
+            cam.backgroundColor = Pal.Hex("2b1a0d");
             cam.cullingMask = 0;
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern float NoNameSafeTop();
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern float NoNameSafeBottom();
+#else
+        static float NoNameSafeTop() => 0;
+        static float NoNameSafeBottom() => 0;
+#endif
+        Vector2 safe = new(-1, -1);
+
+        /// Hält die Oberfläche aus Notch und Home-Balken heraus (Hintergrund läuft bis zum Rand).
+        void Update()
+        {
+            var s = new Vector2(NoNameSafeTop(), NoNameSafeBottom());
+            if (s == safe) return;
+            safe = s;
+            var h = 720f * Screen.height / Mathf.Max(Screen.width, 1);
+            screen.offsetMax = new Vector2(0, -s.x * h);
+            screen.offsetMin = new Vector2(0, s.y * h);
         }
 
         void Clear()

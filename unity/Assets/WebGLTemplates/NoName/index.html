@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=contain">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="No Name">
   <meta name="theme-color" content="#3d2614">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -16,11 +16,14 @@
     #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; background: #3d2614; display: block; }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
                color: #e8b33a; font: 700 28px -apple-system, Helvetica, sans-serif; gap: 18px; }
+    #safe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden;
+            padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     #bar { width: 60%; height: 18px; border: 3px solid #e8b33a; border-radius: 10px; overflow: hidden; }
     #fill { height: 100%; width: 0; background: #e8b33a; }
   </style>
 </head>
 <body>
+  <div id="safe"></div>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="loading"><div>No Name</div><div id="bar"><div id="fill"></div></div></div>
   <script>
@@ -37,7 +40,13 @@
         }
       }).catch(function () {});
     var canvas = document.getElementById("unity-canvas");
+    function safe() {
+      var st = getComputedStyle(document.getElementById("safe"));
+      var h = window.innerHeight || 1;
+      window.nnSafe = { top: (parseFloat(st.paddingTop) || 0) / h, bottom: (parseFloat(st.paddingBottom) || 0) / h };
+    }
     function fit() {
+      safe();
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(window.innerWidth * dpr);
       canvas.height = Math.round(window.innerHeight * dpr);

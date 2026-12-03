@@ -181,7 +181,11 @@ namespace NoName
             var rt = Ui.Fill(Ui.Node(parent, "Hud"));
             var h = rt.gameObject.AddComponent<Hud>();
             var top = Ui.Top(Ui.Node(rt, "TopBar"), 104);
-            Ui.Fill(Sprites.Sliced(top, "panel_brown"), -8, -8, -8, 0);
+            Ui.Fill(ShapeView.Create(top, p =>
+            {
+                p.Rect(new Rect(Vector2.zero, p.Size), Pal.Hex("2b1a0d"));
+                p.Rect(new Rect(0, p.Size.y - 3, p.Size.x, 3), new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.45f));
+            }, "Bg"));
             var hpBar = ShapeView.Create(rt, p => Bar(p, (float)(h.hp / h.maxHp), new Color(0.3f, 0.85f, 0.35f)), "HpBar");
             Place(hpBar, 24, 24, 400, 40);
             h.waveLabel = Ui.Label(rt, "Welle 1", 40);

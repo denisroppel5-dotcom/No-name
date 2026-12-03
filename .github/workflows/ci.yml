@@ -1,0 +1,12 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: GUT-Tests
+        run: GODOT=godot bash tools/run_tests.sh

@@ -10,6 +10,8 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 DataDB="*res://scripts/autoload/DataDB.gd"
+GameState="*res://scripts/autoload/GameState.gd"
+SaveSystem="*res://scripts/autoload/SaveSystem.gd"
 
 [display]
 

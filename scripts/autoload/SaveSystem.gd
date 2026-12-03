@@ -42,9 +42,14 @@ func load_game() -> void:
 	GameState.data = migrate(parsed)
 
 func migrate(d: Dictionary) -> Dictionary:
-	var out: Dictionary = GameState.DEFAULTS.duplicate(true)
+	var out: Dictionary = GameState.defaults()
 	for key in d:
-		out[key] = d[key]
+		# Untergeordnete Tabellen (z. B. Gebäude) zusammenführen, damit neue Gebäude Startwerte bekommen
+		if out.get(key) is Dictionary and d[key] is Dictionary:
+			for k2 in d[key]:
+				out[key][k2] = d[key][k2]
+		else:
+			out[key] = d[key]
 	# Spätere Versionen: hier Schritt für Schritt umbauen (if version < 2: ...).
 	out["version"] = CURRENT_VERSION
 	return out

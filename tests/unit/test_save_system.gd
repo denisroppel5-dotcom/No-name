@@ -42,3 +42,13 @@ func test_migrate_adds_missing_keys() -> void:
 	var d := SaveSystem.migrate({"version": 1, "gold": 5})
 	assert_eq(int(d["endless_record"]), 0)
 	assert_eq(int(d["gold"]), 5)
+
+func test_old_save_gets_buildings() -> void:
+	var d := SaveSystem.migrate({"version": 1, "gold": 7, "endless_record": 3})
+	assert_eq(int(d["buildings"]["rathaus"]), 1)
+	assert_eq(int(d["gold"]), 7)
+
+func test_buildings_merge_keeps_levels() -> void:
+	var d := SaveSystem.migrate({"version": 1, "buildings": {"farm": 4}})
+	assert_eq(int(d["buildings"]["farm"]), 4)
+	assert_eq(int(d["buildings"]["rathaus"]), 1)

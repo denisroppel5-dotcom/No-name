@@ -1,6 +1,6 @@
 {
   "hero": { "base_hp": 100, "base_def": 0, "crit_chance": 0.05, "crit_damage": 1.5, "move_speed_px": 220 },
-  "weapons": { "sword": { "attack": 10, "attacks_per_sec": 1.6, "range_m": 1.2, "combo_every": 3, "combo_mult": 1.5 } },
+  "weapons": { "sword": { "attack": 10, "attacks_per_sec": 1.6, "range_m": 1.8, "combo_every": 3, "combo_mult": 1.5 } },
   "endless": {
     "base_hp": 30, "hp_growth": 1.085, "base_atk": 6, "atk_growth": 1.065,
     "count_base": 6, "count_per_2_waves": 1, "count_max": 30,

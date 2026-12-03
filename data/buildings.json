@@ -1,0 +1,20 @@
+{
+  "order": ["rathaus", "farm", "saegewerk", "steinbruch", "mine", "markt", "mauer", "wachturm"],
+  "max_level": 10,
+  "cost_growth": 1.7,
+  "production_growth": 1.3,
+  "offline_cap_hours": 8,
+  "storage_base": 500,
+  "storage_growth_per_rathaus": 2.0,
+  "start_resources": { "food": 100, "wood": 250, "stone": 250, "ore": 0 },
+  "buildings": {
+    "rathaus":    { "name": "Rathaus",    "unlock_rathaus": 0, "start_level": 1, "cost": { "wood": 250, "stone": 250 }, "produces": {}, "info": "Herz deiner Burg. Bestimmt, wie hoch alle anderen Gebäude ausgebaut werden können, und vergrößert das Lager." },
+    "farm":       { "name": "Farm",       "unlock_rathaus": 1, "start_level": 1, "cost": { "wood": 60,  "stone": 20  }, "produces": { "food": 60 },  "info": "Baut Nahrung an." },
+    "saegewerk":  { "name": "Sägewerk",   "unlock_rathaus": 1, "start_level": 1, "cost": { "wood": 40,  "stone": 40  }, "produces": { "wood": 60 },  "info": "Liefert Holz." },
+    "steinbruch": { "name": "Steinbruch", "unlock_rathaus": 1, "start_level": 0, "cost": { "wood": 60,  "stone": 20  }, "produces": { "stone": 40 }, "info": "Bricht Stein." },
+    "mine":       { "name": "Mine",       "unlock_rathaus": 2, "start_level": 0, "cost": { "wood": 100, "stone": 80  }, "produces": { "ore": 20 },   "info": "Fördert Erz für Ausrüstung." },
+    "markt":      { "name": "Markt",      "unlock_rathaus": 2, "start_level": 0, "cost": { "wood": 120, "stone": 120 }, "produces": { "gold": 50 },  "info": "Bringt Gold." },
+    "mauer":      { "name": "Mauer",      "unlock_rathaus": 1, "start_level": 0, "cost": { "wood": 50,  "stone": 120 }, "produces": {}, "defense": 10, "info": "Schützt deine Burg vor Plünderern." },
+    "wachturm":   { "name": "Wachturm",   "unlock_rathaus": 2, "start_level": 0, "cost": { "wood": 120, "stone": 80  }, "produces": {}, "defense": 15, "info": "Bogenschützen wehren Angreifer ab." }
+  }
+}

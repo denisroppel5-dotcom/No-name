@@ -474,13 +474,13 @@ Oben der Held groß und drehbar. Unten Reiter: [Körper] [Gesicht] [Haare] [Farb
 
 | Bereich | Entscheidung | Warum |
 |---|---|---|
-| Engine | **Godot 4 (aktuelle stabile 4.x), 2D** | kostenlos, ohne Lizenzgebühr, iOS- und Android-Export; Szenen und Skripte als Textdateien, also gut für Git und für Claude bearbeitbar |
-| Sprache | GDScript | Teil von Godot, einfach zu lesen, kein Extra-Werkzeug nötig |
+| Engine | **Unity 6, 2D, Web-Export (WebGL)** | seit 03.12.2026 (Wunsch Denis); vorher Godot 4. Alles wird im Code gezeichnet, keine Bilddateien |
+| Sprache | C# | Standard in Unity |
 | Daten | JSON in `data/` | Werte ändern ohne Code; Denis kann Zahlen selbst anpassen |
 | Speichern | JSON-Datei im Gerätespeicher (`user://save.json`) mit Versionsnummer | offline; die Versionsnummer erlaubt, alte Speicherstände nach Updates umzuwandeln |
 | Animation | Godot `Skeleton2D` + `AnimationPlayer` | ein Skelett für alle Ausrüstungsteile |
 | Einfärbung | Shader (Farbmaske → Primär-/Sekundärfarbe) | frei wählbare Ausrüstungsfarben ohne neue Bilder |
-| Tests | GUT (Godot Unit Test) | Formeln, Beute, Speichern und Balancing-Simulation automatisch prüfen |
+| Tests | Unity Test Framework (EditMode) | Formeln, Beute, Speichern und Oberfläche automatisch prüfen |
 | Build | GitHub Actions: Tests bei jedem Push; Web-Export wird automatisch auf GitHub Pages veröffentlicht (öffentliches Repo) | Denis spielt jede neue Version sofort in Safari auf dem iPhone (als Symbol auf dem Home-Bildschirm) |
 | Plattform | **nur Web**: Safari auf dem iPhone, als Symbol auf dem Home-Bildschirm (Vollbild) | kostenlos, kein Ablauf nach 7 Tagen, jede neue Version ist sofort da. Native iOS- und Android-Apps wären später über Godot-Export möglich, sind aber nicht geplant |
 

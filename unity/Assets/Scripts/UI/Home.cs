@@ -69,6 +69,7 @@ namespace NoName
             foreach (var v in tabViews.Values) v.Redraw();
             if (title != null) title.text = t;
             if (t == "Base") pages[t].GetComponentInChildren<BasePage>().Refresh();
+            if (t == "Held") pages[t].GetComponentInChildren<HeroPage>().Refresh();
         }
 
         void Header()

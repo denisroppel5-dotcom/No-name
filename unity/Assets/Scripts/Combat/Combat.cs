@@ -76,18 +76,24 @@ namespace NoName
         public Health health = new();
         public Joystick joystick;
         public Rect arena;
-        public double critChance, critDamage, defense, speed;
+        public double critChance, critDamage, defense, speed, attack, attacksPerSec, lifesteal, goldMult = 1;
         float hurtFlash;
 
         public static Hero Create(Transform parent)
         {
             var h = Ui.Node(parent, "Hero").gameObject.AddComponent<Hero>();
             h.Init(R);
-            h.critChance = DataDB.Num("hero.crit_chance");
-            h.critDamage = DataDB.Num("hero.crit_damage");
-            h.defense = DataDB.Num("hero.base_def");
-            h.speed = DataDB.Num("hero.move_speed_px");
-            h.health.Reset(DataDB.Num("hero.base_hp"));
+            // Werte aus Grundwerten + angelegter Ausrüstung + Set-Boni
+            var st = Items.Stats(GameState.Data);
+            h.critChance = st.critChance;
+            h.critDamage = st.critDamage;
+            h.defense = st.def;
+            h.speed = st.speed;
+            h.attack = st.atk;
+            h.attacksPerSec = st.attacksPerSec;
+            h.lifesteal = st.lifesteal;
+            h.goldMult = st.goldMult;
+            h.health.Reset(st.hp);
             return h;
         }
 
@@ -145,9 +151,9 @@ namespace NoName
         {
             var s = hero.gameObject.AddComponent<SwordAttack>();
             s.hero = hero;
-            s.attack = DataDB.Num("weapons.sword.attack");
+            s.attack = hero.attack;
             s.rangePx = (float)(DataDB.Num("weapons.sword.range_m") * DataDB.Num("meter_px"));
-            s.auto = new AutoAttack(DataDB.Num("weapons.sword.attacks_per_sec"), (int)DataDB.Num("weapons.sword.combo_every"), DataDB.Num("weapons.sword.combo_mult"));
+            s.auto = new AutoAttack(hero.attacksPerSec, (int)DataDB.Num("weapons.sword.combo_every"), DataDB.Num("weapons.sword.combo_mult"));
             var rt = Ui.Node(hero.transform.parent, "SwordFx");
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
             rt.sizeDelta = Vector2.one * (s.rangePx * 2 + 40);
@@ -190,6 +196,7 @@ namespace NoName
             var amount = CombatMath.Damage(attack, mult, crit, hero.critDamage, target.defense);
             target.health.TakeDamage(amount);
             Hit?.Invoke(target, amount, crit);
+            if (hero.lifesteal > 0) hero.health.Heal(amount * hero.lifesteal);
             swingDir = (target.pos - hero.pos).normalized;
             swingTime = 0.12f;
             fx.Redraw();

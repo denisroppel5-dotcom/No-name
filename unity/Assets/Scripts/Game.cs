@@ -34,6 +34,13 @@ namespace NoName
             Application.targetFrameRate = 60;
             BuildCanvas();
             SaveSystem.Load();
+            // Test-Schalter: ?loot=8 legt 8 zufällige Teile in den Rucksack (nur wenn er leer ist)
+            var n = Ui.UrlInt("loot", 0);
+            if (n > 0 && GameState.Data.items.Count == 0)
+            {
+                var rng = new System.Random();
+                for (var i = 0; i < n; i++) Items.Add(GameState.Data, Items.Roll(Items.RollRarity(Items.ChestWeights(60), rng), 1, rng, rng.Next(4) == 0));
+            }
 #if UNITY_WEBGL && !UNITY_EDITOR
             NoNameWatchVisibility(gameObject.name);
 #endif

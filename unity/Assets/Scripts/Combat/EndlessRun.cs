@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -171,6 +172,8 @@ namespace NoName
         Text waveLabel;
         Enemy boss;
         ShapeView bossBar;
+        Text toast;
+        float toastTime;
 
         public static Hud Create(Transform parent)
         {
@@ -188,6 +191,9 @@ namespace NoName
             }, "BossBar");
             Place(h.bossBar, 24, 104, 672, 30);
             h.bossBar.gameObject.SetActive(false);
+            h.toast = Ui.Label(rt, "", 34, Pal.Gold);
+            h.toast.name = "Toast";
+            Place(h.toast, 0, 150, 720, 50);
             return h;
         }
 
@@ -217,6 +223,21 @@ namespace NoName
 
         public void SetWave(int w) => waveLabel.text = "Welle " + w;
 
+        /// Kurze Meldung oben (z. B. gefundene Beute).
+        public void Toast(string text, Color color)
+        {
+            toast.text = text;
+            toast.color = color;
+            toastTime = 2.5f;
+        }
+
+        void Update()
+        {
+            if (toastTime <= 0) return;
+            toastTime -= Time.unscaledDeltaTime;
+            if (toastTime <= 0) toast.text = "";
+        }
+
         public void ShowBoss(Enemy e)
         {
             boss = e;
@@ -235,6 +256,8 @@ namespace NoName
         Hud hud;
         Rect arena;
         int wavesCleared, gold;
+        public readonly List<Item> loot = new();
+        readonly System.Random rng = new();
         bool over, testRun;
         RectTransform pauseMenu;
         RectTransform world;
@@ -274,7 +297,13 @@ namespace NoName
             director.WaveCleared += w =>
             {
                 wavesCleared = w;
-                gold += CombatMath.GoldForWave(w);
+                gold += (int)Math.Round(CombatMath.GoldForWave(w) * hero.goldMult);
+                if (testRun) return;
+                var it = Items.WaveLoot(w, rng);
+                if (it == null) return;
+                loot.Add(it);
+                hud.Toast((CombatMath.BossKind(w) > 0 ? "Boss-Truhe: " : "Beute: ") + Items.Name(it) + " (" + Items.RarityName(it.rarity) + ")",
+                    Pal.Hex(Items.RarityColor(it.rarity)).Light(0.3f));
             };
             var start = Math.Max(Ui.UrlInt("wave", 1), 1);
             testRun = start > 1;
@@ -342,8 +371,17 @@ namespace NoName
                 return;
             }
             var result = RunResult.Apply(GameState.Data, wavesCleared, gold, DateTime.Now.ToString("yyyy-MM-dd"));
+            var kept = 0;
+            foreach (var it in loot)
+                if (Items.Add(GameState.Data, it)) kept++;
             SaveSystem.Save();
             var lines = new List<string> { "Welle " + wavesCleared + " geschafft", "+" + gold + " Gold" };
+            if (loot.Count > 0)
+            {
+                var best = loot.OrderByDescending(i => Items.RarityIds.IndexOf(i.rarity)).First();
+                lines.Add(loot.Count == 1 ? "Beute: " + Items.Name(best) : "Beute: " + loot.Count + " Teile, bestes " + Items.RarityName(best.rarity));
+                if (kept < loot.Count) lines.Add("Inventar voll: " + (loot.Count - kept) + " zu Erz zerlegt");
+            }
             if (!result.newRecord) lines.Add("Rekord: Welle " + result.previousRecord);
             var over2 = Overlay.Show(transform, result.newRecord ? "Neuer Rekord!" : "Besiegt!", lines, ("again", "Nochmal", Pal.Green), ("menu", "Zur Burg", Pal.Leather));
             Overlay.OnChoose(over2, id =>

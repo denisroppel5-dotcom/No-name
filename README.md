@@ -10,6 +10,7 @@ Hobby-Handyspiel: Action-RPG im Comic-Stil, Hochformat, mit einer Hand spielbar.
 Die aktuelle Version läuft automatisch auf GitHub Pages (Link im Repo unter „Deployments“). Auf dem iPhone: Link in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Immer über das Symbol spielen, dann bleibt der Spielstand sicher erhalten.
 
 ## Entwickeln
-- Godot-Version: siehe `.godot-version`
-- Projekt öffnen: Godot starten → Importieren → diesen Ordner wählen
+- Engine: Unity 6 (Ordner `unity/`), Web-Version im Ordner `web/`
+- Tests: `tools/unity_tests.sh` · Bauen: `tools/unity_build.sh` · danach `web/` committen und pushen
+- Der alte Godot-Stand liegt noch im Repo, wird aber nicht mehr veröffentlicht
 - Tests: `tools/run_tests.sh`

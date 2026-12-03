@@ -23,11 +23,14 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/
           mv /root/.local/share/godot/export_templates/4.7.2.stable ~/.local/share/godot/export_templates/ || true
       - name: Web-Export
+        shell: bash
         run: |
+          command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)
           mkdir -p build/web
           godot --headless --import --quit || true
           godot --headless --export-release "Web" build/web/index.html
           test -f build/web/index.wasm
+          python3 tools/web_postprocess.py build/web "${GITHUB_SHA::8}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

@@ -4,8 +4,8 @@ extends Control
 
 const ARENA := "res://scenes/combat/EndlessArena.tscn"
 const TABS := ["Held", "Reisen", "Base", "Fortschritt"]
-const TAB_BAR_H := 140.0
-const HEADER_H := 120.0
+const TAB_BAR_H := 104.0
+const HEADER_H := 96.0
 
 var _pages := {}
 var _tab_buttons := {}
@@ -49,6 +49,9 @@ func select_tab(t: String) -> void:
 		var b: Button = _tab_buttons.get(k)
 		if b:
 			b.button_pressed = k == t
+			var icon: IconBox = b.get_child(0)
+			icon.color = UiKit.GOLD if k == t else UiKit.PARCHMENT.darkened(0.35)
+			icon.queue_redraw()
 	if _title:
 		_title.text = t
 
@@ -64,7 +67,7 @@ func _build_header() -> void:
 	sb.border_color = UiKit.GOLD.darkened(0.35)
 	bar.add_theme_stylebox_override("panel", sb)
 	add_child(bar)
-	_title = UiKit.label("", 52, UiKit.GOLD)
+	_title = UiKit.label("", 44, UiKit.GOLD)
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bar.add_child(_title)
 	var gold := UiKit.label("Gold: %d" % int(GameState.data["gold"]), 26, UiKit.CREAM)
@@ -81,20 +84,21 @@ func _build_tab_bar() -> void:
 	add_child(bar)
 	for t in TABS:
 		var b := Button.new()
-		b.text = t
 		b.toggle_mode = true
+		b.tooltip_text = t
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, TAB_BAR_H)
-		b.add_theme_font_size_override("font_size", 30)
-		b.add_theme_color_override("font_color", UiKit.CREAM.darkened(0.25))
-		b.add_theme_color_override("font_pressed_color", UiKit.GOLD)
-		b.add_theme_color_override("font_hover_pressed_color", UiKit.GOLD)
-		b.add_theme_color_override("font_outline_color", UiKit.OUTLINE)
-		b.add_theme_constant_override("outline_size", 8)
 		for state in ["normal", "hover", "focus"]:
 			b.add_theme_stylebox_override(state, _tab_style(false))
 		b.add_theme_stylebox_override("pressed", _tab_style(true))
 		b.add_theme_stylebox_override("hover_pressed", _tab_style(true))
+		var icon := IconBox.new()
+		icon.kind = "tab"
+		icon.id = t
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_bottom = -22
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(icon)
 		b.pressed.connect(select_tab.bind(t))
 		bar.add_child(b)
 		_tab_buttons[t] = b
@@ -106,7 +110,7 @@ func _tab_style(active: bool) -> StyleBoxFlat:
 	sb.border_width_left = 2
 	sb.border_width_right = 2
 	sb.border_color = UiKit.GOLD if active else UiKit.GOLD.darkened(0.5)
-	sb.content_margin_bottom = 30  # Platz für den Home-Balken des iPhones
+	sb.content_margin_bottom = 22  # Platz für den Home-Balken des iPhones
 	return sb
 
 func _scroll_page() -> Array:
@@ -136,64 +140,63 @@ func _parchment(title: String, text: String) -> PanelContainer:
 # --- Seiten -----------------------------------------------------------------
 
 func _page_held() -> Control:
-	var sp := _scroll_page()
-	var box: VBoxContainer = sp[1]
-	box.add_child(_parchment("Dein Held", "Hier rüstest du später Helm, Brustpanzer, Schulterplatten, Hose, Schuhe, Waffe und Artefakte aus."))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	for slot in ["Helm", "Brust", "Schultern", "Hose", "Schuhe", "Waffe"]:
-		var p := UiKit.panel_box(UiKit.PARCHMENT.darkened(0.1))
-		p.custom_minimum_size = Vector2(200, 150)
-		var l := UiKit.ink_label(slot + "\n(leer)", 26)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p.add_child(l)
-		grid.add_child(p)
-	box.add_child(grid)
-	box.add_child(_parchment("Artefakte", "3 Plätze – kommen in Phase 4."))
-	return sp[0]
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 20)
+	m.add_child(HeroPage.new())
+	return m
 
 func _page_reisen() -> Control:
-	var sp := _scroll_page()
-	var box: VBoxContainer = sp[1]
-	var tower := _parchment("Turm der Wellen", "Endlose Wellen, alle 5 Wellen ein Boss.")
-	var rec := int(GameState.data["endless_record"])
-	tower.get_child(0).add_child(UiKit.ink_label("Rekord: Welle %d" % rec if rec > 0 else "Noch kein Rekord", 26))
-	var go := UiKit.button("Betreten")
+	var root := Control.new()
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var map := WorldMap.new()
+	map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(map)
+	# Karte startet unten (bei der Burg)
+	scroll.ready.connect(func(): scroll.set_deferred("scroll_vertical", 100000))
+	visibility_changed.connect(func(): scroll.set_deferred("scroll_vertical", scroll.scroll_vertical))
+	# Infofeld unten
+	var info := UiKit.panel_box()
+	info.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	info.offset_left = 16
+	info.offset_right = -16
+	info.offset_top = -230
+	info.offset_bottom = -12
+	root.add_child(info)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	info.add_child(v)
+	var title := UiKit.ink_label("", 34)
+	var desc := UiKit.ink_label("", 22)
+	var go := UiKit.button("Betreten", Color("4f7a2e"))
 	go.name = "WaveTower"
+	go.custom_minimum_size = Vector2(300, 76)
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	go.pressed.connect(func(): get_tree().change_scene_to_file(ARENA))
-	tower.get_child(0).add_child(go)
-	box.add_child(tower)
-	box.add_child(UiKit.label("Welten", 40, UiKit.GOLD))
-	var worlds := [["Sonnenwiese", "Stufe 1–10"], ["Pilzwald", "Stufe 10–20"], ["Wüstenruinen", "Stufe 20–30"], ["Frostgipfel", "Stufe 30–40"], ["Vulkanschmiede", "Stufe 40–50"], ["Schattenreich", "Stufe 50–60"]]
-	for w in worlds:
-		var p := _parchment(w[0], w[1] + " · 10 Dungeons · gesperrt (kommt in Phase 6)")
-		p.modulate = Color(1, 1, 1, 0.75)
-		box.add_child(p)
-	return sp[0]
+	v.add_child(title)
+	v.add_child(desc)
+	v.add_child(go)
+	var show_place := func(id: String):
+		if id == "turm" or id == "heimat":
+			var rec := int(GameState.data["endless_record"])
+			title.text = "Turm der Wellen"
+			desc.text = "Endlose Wellen, alle 5 Wellen ein Boss. " + ("Rekord: Welle %d" % rec if rec > 0 else "Noch kein Rekord.")
+			go.visible = true
+		else:
+			for w in WorldMap.WORLDS:
+				if w["id"] == id:
+					title.text = w["name"]
+					desc.text = w["desc"] + "\nDungeons öffnen bald."
+			go.visible = false
+	map.place_tapped.connect(show_place)
+	show_place.call("turm")
+	return root
 
 func _page_base() -> Control:
-	var sp := _scroll_page()
-	var box: VBoxContainer = sp[1]
-	box.add_child(_parchment("Deine Burg", "Baue Farm, Sägewerk, Steinbruch, Mine und Markt, um Ressourcen zu sammeln. Mauern, Türme und Kaserne schützen dich vor Angreifern. Kommt in Phase 5."))
-	var threat := _parchment("Bedrohung", "Füllt sich mit der Zeit. Ist der Balken voll, kommt ein Überfall.")
-	threat.get_child(0).add_child(UiKit.progress(0, 100, Color("c0392b")))
-	box.add_child(threat)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	for b in ["Rathaus", "Farm", "Sägewerk", "Steinbruch", "Mine", "Markt", "Mauer", "Wachturm"]:
-		var p := UiKit.panel_box(UiKit.PARCHMENT.darkened(0.1))
-		p.custom_minimum_size = Vector2(310, 110)
-		var l := UiKit.ink_label(b + "\nnoch nicht gebaut", 24)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p.add_child(l)
-		grid.add_child(p)
-	box.add_child(grid)
-	return sp[0]
+	return BasePage.new()
 
 func _page_fortschritt() -> Control:
 	var sp := _scroll_page()

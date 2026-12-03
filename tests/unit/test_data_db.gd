@@ -8,3 +8,4 @@ func test_nested_weapon() -> void:
 
 func test_unknown_path_returns_null() -> void:
 	assert_null(DataDB.get_value("gibt.es.nicht"))
+	assert_push_error("unbekannter Pfad")

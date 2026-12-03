@@ -95,6 +95,7 @@ namespace NoName
         public Rect arena;
         public double critChance, critDamage, defense, speed, attack, attacksPerSec, lifesteal, goldMult = 1;
         float hurtFlash;
+        HurtGuard guard;
 
         public static Hero Create(Transform parent)
         {
@@ -112,6 +113,7 @@ namespace NoName
             h.goldMult = st.goldMult;
             h.health.Reset(st.hp);
             h.AddPicture("unit_hero");
+            h.guard = new HurtGuard(DataDB.Num("hero.invuln_s"));
             return h;
         }
 
@@ -124,11 +126,15 @@ namespace NoName
             pos += dir * (float)speed * dt;
             pos = Clamp(pos, R);
             Sync();
+            guard.Tick(dt);
             if (hurtFlash > 0)
             {
                 hurtFlash -= dt;
                 if (hurtFlash <= 0 && pic != null) pic.color = Color.white;
             }
+            // Blinken während der Schutzzeit
+            if (pic != null && hurtFlash <= 0)
+                pic.color = guard.Active && Mathf.Repeat(Time.time * 12, 1) < 0.5f ? new Color(1, 1, 1, 0.35f) : Color.white;
         }
 
         public Vector2 Clamp(Vector2 p, float r) =>
@@ -137,6 +143,7 @@ namespace NoName
         /// Schaden durch Gegner (Verteidigung wird eingerechnet).
         public void Hurt(double rawAttack)
         {
+            if (health.IsDead || !guard.TryHit()) return;
             health.TakeDamage(CombatMath.Damage(rawAttack, 1, false, 1, defense));
             hurtFlash = 0.15f;
             if (pic != null) pic.color = new Color(1, 0.45f, 0.45f);
@@ -150,7 +157,7 @@ namespace NoName
         }
     }
 
-    /// Greift im Stand automatisch den nächsten Gegner in Reichweite an.
+    /// Schlägt automatisch (auch im Laufen) nach dem nächsten Gegner; der Schwung trifft alle Gegner im Bogen davor.
     public class SwordAttack : MonoBehaviour
     {
         public Hero hero;
@@ -205,15 +212,26 @@ namespace NoName
             }
             if (dt <= 0 || hero.health.IsDead) return;
             var target = Nearest();
-            var mult = auto.Tick(dt, target != null && !hero.IsMoving);
+            var mult = auto.Tick(dt, target != null);
             if (mult <= 0 || target == null) return;
-            var crit = UnityEngine.Random.value < hero.critChance;
-            var amount = CombatMath.Damage(attack, mult, crit, hero.critDamage, target.defense);
-            target.health.TakeDamage(amount);
-            Hit?.Invoke(target, amount, crit);
-            if (hero.lifesteal > 0) hero.health.Heal(amount * hero.lifesteal);
             swingDir = (target.pos - hero.pos).normalized;
-            swingTime = 0.12f;
+            var cleave = DataDB.Num("weapons.sword.cleave_mult");
+            var knock = (float)DataDB.Num("weapons.sword.knockback_px");
+            var stun = (float)DataDB.Num("weapons.sword.stun_s");
+            foreach (var e in new List<Enemy>(Enemy.All))
+            {
+                if (e.health.IsDead) continue;
+                var off = e.pos - hero.pos;
+                var main = e == target;
+                if (!main && (off.magnitude - e.radius > rangePx || Vector2.Angle(off, swingDir) > 70)) continue;
+                var crit = UnityEngine.Random.value < hero.critChance;
+                var amount = CombatMath.Damage(attack, mult * (main ? 1 : cleave), crit, hero.critDamage, e.defense);
+                e.Knock(off.sqrMagnitude > 0.01f ? off.normalized : swingDir, knock, stun);
+                e.health.TakeDamage(amount);
+                Hit?.Invoke(e, amount, crit);
+                if (hero.lifesteal > 0) hero.health.Heal(amount * hero.lifesteal);
+            }
+            swingTime = 0.14f;
             fx.Redraw();
         }
 
@@ -221,7 +239,8 @@ namespace NoName
         {
             if (swingTime <= 0) return;
             var a = Mathf.Atan2(swingDir.y, swingDir.x);
-            p.Arc(p.Size / 2, rangePx * 0.8f, a - 1, a + 1, 16, new Color(1, 1, 1, 0.9f), 10);
+            var k = 1 - swingTime / 0.14f;
+            p.Arc(p.Size / 2, rangePx * 0.85f, a - 1.2f, a - 1.2f + 2.4f * Mathf.Clamp01(k * 1.6f + 0.2f), 20, new Color(1, 1, 1, 0.9f * (1 - k * 0.6f)), 14);
         }
     }
 
@@ -241,7 +260,19 @@ namespace NoName
         public Color color = Color.green;
         public event Action<Enemy> Killed;
         protected float flash;
-        float dying;
+        float dying, stun;
+        Vector2 knockVel;
+
+        /// Treffer vom Schwert: kurz zurückgestoßen und betäubt (Bosse kaum).
+        public void Knock(Vector2 dir, float px, float stunS)
+        {
+            var k = IsBoss ? 0.15f : 1f;
+            knockVel = dir * px * k * 10;
+            stun = Mathf.Max(stun, stunS * k);
+            OnStunned();
+        }
+
+        protected virtual void OnStunned() { }
 
         public static Enemy Spawn(Transform parent, string type, int wave, int bossKind, Hero hero, Vector2 at)
         {
@@ -308,7 +339,13 @@ namespace NoName
                 return;
             }
             if (hero == null || hero.health.IsDead) return;
-            Behave(dt);
+            if (knockVel.sqrMagnitude > 1)
+            {
+                pos += knockVel * dt;
+                knockVel *= Mathf.Exp(-14 * dt);
+            }
+            if (stun > 0) stun -= dt;
+            else Behave(dt);
             Separate();
             pos = hero.Clamp(pos, radius);
             Sync();
@@ -364,8 +401,16 @@ namespace NoName
     /// Schleim: läuft direkt auf den Helden zu und beißt.
     public class Slime : Enemy
     {
-        float cd;
-        protected override void OnSetup() => color = new Color(0.35f, 0.85f, 0.3f);
+        EnemyStrike strike;
+        protected override void OnSetup()
+        {
+            color = new Color(0.35f, 0.85f, 0.3f);
+            strike = new EnemyStrike(C("windup_s"), C("attack_cd_s"));
+        }
+
+        protected override void OnStunned() => strike?.Tick(0, false);
+
+        protected override Color BodyColor => strike != null && strike.WindingUp && flash <= 0 ? Color.Lerp(color, new Color(1, 0.3f, 0.25f), (float)strike.Progress) : base.BodyColor;
 
         protected override void DrawBody(Painter p, Vector2 c, float r)
         {
@@ -396,14 +441,22 @@ namespace NoName
 
         protected override void Behave(float dt)
         {
-            cd -= dt;
-            var reach = (float)C("range_m") * meter + radius;
-            if (Vector2.Distance(pos, hero.pos) > reach) MoveTowards(hero.pos, speed, dt);
-            else if (cd <= 0)
+            var reach = (float)C("range_m") * meter + radius + Hero.R;
+            var d = Vector2.Distance(pos, hero.pos);
+            // Beim Ausholen bleibt er stehen und duckt sich – Zeit zum Ausweichen oder Zuschlagen
+            var hit = strike.Tick(dt, d <= reach + (strike.WindingUp ? 12 : 0));
+            if (strike.WindingUp)
             {
-                hero.Hurt(attack);
-                cd = (float)C("attack_cd_s");
+                var s = 1 + 0.25f * (float)strike.Progress;
+                transform.localScale = new Vector3(s, 2 - s, 1);
+                view.Redraw();
             }
+            else
+            {
+                if (transform.localScale != Vector3.one) { transform.localScale = Vector3.one; view.Redraw(); }
+                if (d > reach) MoveTowards(hero.pos, speed, dt);
+            }
+            if (hit) hero.Hurt(attack);
         }
     }
 

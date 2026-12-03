@@ -9,7 +9,7 @@ namespace NoName
     /// Schwebender Joystick: erscheint dort, wo der Daumen im unteren Bereich aufsetzt. Folgt nur dem ersten Finger.
     public class Joystick : MonoBehaviour
     {
-        public const float Radius = 90, DeadZone = 0.15f, ActiveArea = 0.45f;
+        public const float Radius = 90, DeadZone = 0.08f, FullAt = 0.55f, ActiveArea = 0.45f;
         int finger = -2; // -2 = keiner, -1 = Maus
         Vector2 origin, knob;
         public Vector2 Direction { get; private set; }
@@ -85,8 +85,9 @@ namespace NoName
         {
             var off = Vector2.ClampMagnitude(p - origin, Radius);
             knob = origin + off;
+            // Schon ab gut halbem Ausschlag volle Geschwindigkeit – fühlt sich direkter an
             var v = off / Radius;
-            Direction = v.magnitude < DeadZone ? Vector2.zero : v;
+            Direction = v.magnitude < DeadZone ? Vector2.zero : v.normalized * Mathf.Min(v.magnitude / FullAt, 1);
             view.Redraw();
         }
 

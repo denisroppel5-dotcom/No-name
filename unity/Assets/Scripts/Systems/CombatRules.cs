@@ -123,4 +123,62 @@ namespace NoName
             return count % comboEvery == 0 ? comboMult : 1.0;
         }
     }
+
+    /// Nahkampf-Angriff eines Gegners: in Reichweite erst ausholen (sichtbar), dann zubeißen.
+    /// Verlässt der Held die Reichweite während des Ausholens, bricht der Angriff ab.
+    public class EnemyStrike
+    {
+        readonly double windUp, cooldown;
+        double t, cd;
+        public bool WindingUp { get; private set; }
+        public double Progress => WindingUp ? 1 - t / windUp : 0;
+
+        public EnemyStrike(double windUp, double cooldown)
+        {
+            this.windUp = windUp;
+            this.cooldown = cooldown;
+        }
+
+        /// true = genau in diesem Moment trifft der Angriff.
+        public bool Tick(double delta, bool inReach)
+        {
+            cd = Math.Max(cd - delta, 0);
+            if (WindingUp)
+            {
+                if (!inReach)
+                {
+                    WindingUp = false;
+                    return false;
+                }
+                t -= delta;
+                if (t > 0) return false;
+                WindingUp = false;
+                cd = cooldown;
+                return true;
+            }
+            if (inReach && cd <= 0)
+            {
+                WindingUp = true;
+                t = windUp - delta;
+            }
+            return false;
+        }
+    }
+
+    /// Kurze Unverwundbarkeit des Helden nach einem Treffer, damit nicht alle Gegner gleichzeitig zuschlagen.
+    public class HurtGuard
+    {
+        readonly double duration;
+        double t;
+        public bool Active => t > 0;
+        public HurtGuard(double duration) => this.duration = duration;
+        public void Tick(double delta) => t = Math.Max(t - delta, 0);
+
+        public bool TryHit()
+        {
+            if (t > 0) return false;
+            t = duration;
+            return true;
+        }
+    }
 }

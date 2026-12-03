@@ -28,7 +28,7 @@ namespace NoName.Tests
     public class DataTests
     {
         [Test] public void LoadsBalance() => Assert.AreEqual(100.0, DataDB.Num("hero.base_hp"));
-        [Test] public void SwordRange() => Assert.AreEqual(1.8, DataDB.Num("weapons.sword.range_m"), 1e-9);
+        [Test] public void SwordRange() => Assert.AreEqual(2.2, DataDB.Num("weapons.sword.range_m"), 1e-9);
         [Test] public void LoadsBuildings() => Assert.AreEqual(8, Economy.Order.Count);
     }
 
@@ -264,6 +264,41 @@ namespace NoName.Tests
             CollectionAssert.AreEqual(new[] { 1.0, 1.0, 1.5, 1.0, 1.0, 1.5 }, hits.Take(6));
             var b = new AutoAttack(1.6, 3, 1.5);
             for (var i = 0; i < 5; i++) Assert.AreEqual(0, b.Tick(1, false));
+        }
+
+        [Test] public void FirstSwingIsImmediate()
+        {
+            var a = new AutoAttack(2.2, 3, 1.5);
+            Assert.Greater(a.Tick(0.016, true), 0);
+        }
+
+        [Test] public void EnemyStrikeWindsUpAndCanBeDodged()
+        {
+            var s = new EnemyStrike(0.4, 1.2);
+            // In Reichweite: erst Ausholen, kein Sofortschaden
+            Assert.IsFalse(s.Tick(0.1, true));
+            Assert.IsTrue(s.WindingUp);
+            Assert.IsFalse(s.Tick(0.2, true));
+            Assert.IsTrue(s.Tick(0.15, true), "nach 0,4 s trifft der Biss");
+            Assert.IsFalse(s.WindingUp);
+            // Abklingzeit
+            Assert.IsFalse(s.Tick(0.5, true));
+            // Held weicht während des Ausholens aus -> kein Treffer, Ausholen bricht ab
+            var d = new EnemyStrike(0.4, 1.2);
+            d.Tick(0.3, true);
+            Assert.IsFalse(d.Tick(0.2, false));
+            Assert.IsFalse(d.WindingUp);
+        }
+
+        [Test] public void HeroInvulnerableAfterHit()
+        {
+            var g = new HurtGuard(0.5);
+            Assert.IsTrue(g.TryHit());
+            Assert.IsFalse(g.TryHit());
+            g.Tick(0.3);
+            Assert.IsFalse(g.TryHit());
+            g.Tick(0.25);
+            Assert.IsTrue(g.TryHit());
         }
     }
 }

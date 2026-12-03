@@ -8,7 +8,8 @@ namespace NoName
     public static class Ui
     {
         static Font font;
-        public static Font Font => font ??= Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// Mittelalter-Schrift „MedievalSharp“ (SIL Open Font License, siehe Resources/Fonts/OFL.txt).
+        public static Font Font => font ??= Resources.Load<Font>("Fonts/MedievalSharp") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public static RectTransform Node(Transform parent, string name = "Node")
         {

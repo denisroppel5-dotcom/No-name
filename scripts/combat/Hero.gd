@@ -12,6 +12,7 @@ var crit_damage: float
 var defense: float
 var arena_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
 var _hurt_flash := 0.0
+var _speed: float = float(DataDB.get_value("hero.move_speed_px"))
 
 func _ready() -> void:
 	add_to_group("hero")
@@ -25,7 +26,7 @@ func is_moving() -> bool:
 
 func _physics_process(delta: float) -> void:
 	var dir := joystick.get_direction() if joystick else Vector2.ZERO
-	velocity = dir * float(DataDB.get_value("hero.move_speed_px"))
+	velocity = dir * _speed
 	move_and_slide()
 	position = position.clamp(arena_rect.position + Vector2.ONE * RADIUS, arena_rect.end - Vector2.ONE * RADIUS)
 	if _hurt_flash > 0.0:

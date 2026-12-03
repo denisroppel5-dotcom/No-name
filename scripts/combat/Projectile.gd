@@ -5,11 +5,14 @@ extends Node2D
 var velocity := Vector2.ZERO
 var damage := 0.0
 var _life := 3.0
+var _hero: Hero
 
 func _physics_process(delta: float) -> void:
 	position += velocity * delta
 	_life -= delta
-	var h := get_tree().get_first_node_in_group("hero") as Hero
+	if not is_instance_valid(_hero):
+		_hero = get_tree().get_first_node_in_group("hero") as Hero
+	var h := _hero
 	if h and not h.health.is_dead() and position.distance_to(h.position) < Hero.RADIUS + 8:
 		h.hurt(damage)
 		queue_free()

@@ -11,6 +11,7 @@ var _pages := {}
 var _tab_buttons := {}
 var _current := ""
 var _title: Label
+var _gold_label: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -29,6 +30,18 @@ func _ready() -> void:
 		_pages[t] = p
 	_build_tab_bar()
 	select_tab("Reisen")
+	# Jede Sekunde Gold oben anzeigen, alle 30 s sicherheitshalber speichern
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	add_child(t)
+	var secs := [0]
+	t.timeout.connect(func():
+		Economy.tick(GameState.data, int(Time.get_unix_time_from_system()))
+		refresh_header()
+		secs[0] += 1
+		if secs[0] % 30 == 0:
+			SaveSystem.save())
 
 func _draw() -> void:
 	UiKit.draw_wood(self, Rect2(Vector2.ZERO, size))
@@ -70,11 +83,18 @@ func _build_header() -> void:
 	_title = UiKit.label("", 44, UiKit.GOLD)
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bar.add_child(_title)
-	var gold := UiKit.label("Gold: %d" % int(GameState.data["gold"]), 26, UiKit.CREAM)
+	var gold := UiKit.label("", 26, UiKit.CREAM)
+	gold.name = "GoldLabel"
+	_gold_label = gold
 	gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gold.set_anchors_preset(Control.PRESET_FULL_RECT)
 	gold.offset_right = -24
 	bar.add_child(gold)
+	refresh_header()
+
+## Gold oben aktualisieren (der Markt produziert laufend).
+func refresh_header() -> void:
+	_gold_label.text = "Gold: %d" % int(GameState.data["gold"])
 
 func _build_tab_bar() -> void:
 	var bar := HBoxContainer.new()

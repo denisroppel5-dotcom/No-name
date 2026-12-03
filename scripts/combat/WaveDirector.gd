@@ -25,6 +25,7 @@ var _batch_alive := 0
 var _batch_size := 0
 var _alive := 0
 var _pause := -1.0
+var _wave_pause: float = float(DataDB.get_value("endless.pause_between_waves_s"))
 
 func start(first_wave: int) -> void:
 	rng.randomize()
@@ -32,11 +33,22 @@ func start(first_wave: int) -> void:
 
 func _begin_wave(w: int) -> void:
 	wave = w
-	_batches = WavePlan.build(w, rng)
+	wave_started.emit(w)
+	run_batches(WavePlan.build(w, rng))
+
+## Startet die Schübe einer Welle (leere Schübe werden übersprungen).
+func run_batches(batches: Array) -> void:
+	_batches = batches.filter(func(b): return not (b as Array).is_empty())
 	_batch_index = 0
 	_alive = 0
-	wave_started.emit(w)
+	if _batches.is_empty():
+		_finish_wave()
+		return
 	_spawn_next_batch()
+
+func _finish_wave() -> void:
+	wave_cleared.emit(wave)
+	_pause = _wave_pause
 
 func _spawn_next_batch() -> void:
 	var batch: Array = _batches[_batch_index]
@@ -51,6 +63,7 @@ func _spawn(type_id: String, kind: int) -> void:
 	e.position = _spawn_point()
 	spawn_parent.add_child(e)
 	e.setup(type_id, wave, kind)
+	e.target = hero
 	e.killed.connect(_on_killed)
 	_alive += 1
 	if kind > 0:
@@ -77,8 +90,7 @@ func _on_killed(e: Enemy) -> void:
 	if _batch_index < _batches.size() and _batch_alive <= int(_batch_size * 0.3):
 		_spawn_next_batch()
 	elif _batch_index >= _batches.size() and _alive <= 0:
-		wave_cleared.emit(wave)
-		_pause = float(DataDB.get_value("endless.pause_between_waves_s"))
+		_finish_wave()
 
 func _process(delta: float) -> void:
 	if _pause >= 0.0:

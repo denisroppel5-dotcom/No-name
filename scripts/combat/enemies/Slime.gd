@@ -8,7 +8,7 @@ func _ready() -> void:
 
 func behave(delta: float, h: Hero) -> void:
 	_cd -= delta
-	var reach := float(cfg["range_m"]) * float(DataDB.get_value("meter_px")) + radius
+	var reach := float(cfg["range_m"]) * meter + radius
 	if position.distance_to(h.position) > reach:
 		move_towards(h.position, speed, delta)
 	elif _cd <= 0.0:

@@ -20,9 +20,9 @@ func _ready() -> void:
 
 func nearest_enemy() -> Node2D:
 	var best: Node2D = null
-	var best_d := range_px + 30.0  # Gegner-Radius grob mitrechnen
+	var best_d := range_px + 10.0  # gemessen bis zum Rand des Gegners (große Bosse!)
 	for e in get_tree().get_nodes_in_group("enemy"):
-		var d := hero.global_position.distance_to((e as Node2D).global_position)
+		var d := hero.global_position.distance_to((e as Node2D).global_position) - float(e.radius)
 		if d < best_d and not e.health.is_dead():
 			best_d = d
 			best = e

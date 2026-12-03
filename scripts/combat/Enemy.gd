@@ -18,6 +18,11 @@ var color := Color.GREEN
 var cfg: Dictionary = {}
 var _flash := 0.0
 var _dying := 0.0
+## Der Held (wird beim Spawnen gesetzt; sonst einmal gesucht).
+var target: Hero
+## Pixel pro Meter, einmal gelesen statt jedes Bild.
+var meter: float = float(DataDB.get_value("meter_px"))
+var _redraw := false
 
 func setup(p_type: String, wave: int, p_boss_kind: int) -> void:
 	type_id = p_type
@@ -29,14 +34,25 @@ func setup(p_type: String, wave: int, p_boss_kind: int) -> void:
 	radius = BASE_RADIUS * [1.0, 1.8, 2.5][p_boss_kind]
 	if not health.died.is_connected(_on_died):
 		health.died.connect(_on_died)
-		health.changed.connect(func(_h, _m): _flash = 0.1)
+		health.changed.connect(func(_h, _m):
+			_flash = 0.1
+			_redraw = true)
 	add_to_group("enemy")
 
 func is_boss() -> bool:
 	return boss_kind > 0
 
 func hero() -> Hero:
-	return get_tree().get_first_node_in_group("hero") as Hero
+	if not is_instance_valid(target):
+		target = get_tree().get_first_node_in_group("hero") as Hero
+	return target
+
+## Muss neu gezeichnet werden? (Nur bei Treffer-Blitz, Sterben oder Zustandswechsel – spart Rechenzeit.)
+func needs_redraw() -> bool:
+	return _redraw or _flash > 0.0 or _dying > 0.0
+
+func mark_redraw() -> void:
+	_redraw = true
 
 func _on_died() -> void:
 	remove_from_group("enemy")
@@ -44,9 +60,11 @@ func _on_died() -> void:
 	_dying = 0.25
 
 func _physics_process(delta: float) -> void:
+	if needs_redraw():
+		queue_redraw()
+		_redraw = _flash > 0.0  # einmal nach dem Blitz noch normal zeichnen
 	if _flash > 0.0:
 		_flash -= delta
-	queue_redraw()
 	if _dying > 0.0:
 		_dying -= delta
 		scale = Vector2.ONE * maxf(_dying / 0.25, 0.01)
@@ -73,6 +91,8 @@ func _separate() -> void:
 			continue
 		var diff := position - (o as Enemy).position
 		var min_d := radius + (o as Enemy).radius
+		if absf(diff.x) >= min_d or absf(diff.y) >= min_d:
+			continue  # schneller Vorab-Test
 		var d := diff.length()
 		if d > 0.01 and d < min_d:
 			position += diff / d * (min_d - d) * 0.5

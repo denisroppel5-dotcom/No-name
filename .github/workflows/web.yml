@@ -9,13 +9,15 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     container: barichello/godot-ci:4.7.2
     steps:
       - uses: actions/checkout@v4
+      - name: Tests (bei Fehler wird nichts veröffentlicht)
+        run: GODOT=godot bash tools/run_tests.sh
       - name: Export-Vorlagen bereitstellen
         run: |
           mkdir -p ~/.local/share/godot/export_templates/

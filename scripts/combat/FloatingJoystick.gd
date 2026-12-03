@@ -24,6 +24,13 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	handle_input(event)
 
+func _notification(what: int) -> void:
+	# Während der Pause kommt das Loslassen nicht an – deshalb zurücksetzen.
+	if what == NOTIFICATION_PAUSED:
+		_finger = -1
+		_set_dir(Vector2.ZERO)
+		queue_redraw()
+
 func get_direction() -> Vector2:
 	return _dir
 

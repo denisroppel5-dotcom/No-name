@@ -10,10 +10,9 @@ func _ready() -> void:
 func behave(delta: float, h: Hero) -> void:
 	var m := float(DataDB.get_value("meter_px"))
 	var d := position.distance_to(h.position)
-	if d > 4.5 * m:
+	# Nähert sich bis ~4 m und bleibt dann stehen (flieht nicht – sonst ist er mit dem Schwert kaum erreichbar).
+	if d > 4.0 * m:
 		move_towards(h.position, speed, delta)
-	elif d < 3.5 * m:
-		move_towards(position * 2.0 - h.position, speed, delta)
 	_cd -= delta
 	if _cd <= 0.0 and d <= float(cfg["range_m"]) * m:
 		_cd = float(cfg["attack_cd_s"])

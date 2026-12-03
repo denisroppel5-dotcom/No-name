@@ -48,6 +48,7 @@ func _ready() -> void:
 	_test_run = start_wave > 1
 	_waves_cleared = start_wave - 1
 	director.start(start_wave)
+	_listen_page_visibility()
 
 func _draw() -> void:
 	draw_rect(arena, Color(0.45, 0.78, 0.35))
@@ -61,8 +62,23 @@ func _on_wave_cleared(w: int) -> void:
 	_gold += CombatMath.gold_for_wave(w)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_pause()
+
+## Im Web: Safari meldet App-Wechsel nur über "visibilitychange".
+var _js_visibility_cb: JavaScriptObject
+
+func _listen_page_visibility() -> void:
+	if not OS.has_feature("web"):
+		return
+	_js_visibility_cb = JavaScriptBridge.create_callback(func(_args):
+		var doc := JavaScriptBridge.get_interface("document")
+		if doc and doc.hidden:
+			on_page_hidden())
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _js_visibility_cb)
+
+func on_page_hidden() -> void:
+	_pause()
 
 func _pause() -> void:
 	if _over or _pause_menu != null:
@@ -81,10 +97,11 @@ func _end_run() -> void:
 	if _over:
 		return
 	_over = true
+	get_tree().paused = true  # Kampf einfrieren, nur das Ergebnisfenster läuft weiter
 	if _test_run:
 		var t := Overlay.new().build("Testlauf", ["Bis Welle %d" % _waves_cleared, "(zählt nicht als Rekord)"], [["menu", "Menü", Color(0.4, 0.5, 0.9)]])
 		add_child(t)
-		t.chosen.connect(func(_id): get_tree().change_scene_to_file(MENU_SCENE))
+		t.chosen.connect(func(_id): _leave(MENU_SCENE))
 		return
 	var result := RunResult.apply(GameState.data, _waves_cleared, _gold, Time.get_date_string_from_system())
 	SaveSystem.save()
@@ -97,7 +114,8 @@ func _end_run() -> void:
 	if result["new_record"]:
 		over.pulse_title()
 	over.chosen.connect(func(id):
-		if id == "again":
-			get_tree().reload_current_scene()
-		else:
-			get_tree().change_scene_to_file(MENU_SCENE))
+		_leave(scene_file_path if id == "again" else MENU_SCENE))
+
+func _leave(scene: String) -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(scene)

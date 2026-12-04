@@ -28,7 +28,7 @@
   <div id="loading"><div>No Name</div><div id="bar"><div id="fill"></div></div></div>
   <script>
     // Neue Version auf dem Server? Dann einmal neu laden (gegen alte Zwischenspeicher).
-    var BUILD = "202612040646";
+    var BUILD = "202612040659";
     var v = (new URLSearchParams(location.search)).get("v") || BUILD;
     var q = "?v=" + encodeURIComponent(v);
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
@@ -49,12 +49,15 @@
       var full = window.innerHeight || 1;
       var portrait = window.innerHeight >= window.innerWidth;
       if (standalone && portrait) {
-        full = Math.max(full, screen.height);
-        top = Math.max(top, screen.height - window.innerHeight);
+        // Fehler von iOS: die Seite beginnt ganz oben, ist aber um die Statusleiste zu kurz.
+        // Der Rest unten wird nicht gezeichnet (nur dunkel gefüllt) – also nur die sichtbare Höhe nutzen.
+        var short = screen.height - window.innerHeight;
         var notch = screen.height >= 812; // iPhones mit Notch oder Dynamic Island
+        top = Math.max(top, short);
         if (top < 20 && notch) top = screen.height >= 852 ? 59 : 47;
         if (top < 20) top = 20;
-        if (bottom < 10 && notch) bottom = 34;
+        if (short > 20) bottom = 0; // der Home-Balken liegt dann schon unterhalb der Seite
+        else if (bottom < 10 && notch) bottom = 34;
       }
       window.nnFull = full;
       window.nnSafe = { top: top / full, bottom: bottom / full };
@@ -75,7 +78,7 @@
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Denis",
       productName: "No Name",
-      productVersion: "202612040646",
+      productVersion: "202612040659",
       matchWebGLToCanvasSize: false,
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3)
     };

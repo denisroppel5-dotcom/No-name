@@ -127,8 +127,12 @@ namespace NoName
             var row = Ui.HBox(v.transform, 8, 0, "Row");
             Ui.Size(row, -1, 420);
             SlotColumn(row.transform, Left);
-            var doll = HeroDoll.Create(row.transform);
+            var doll = Ui.Node(row.transform, "Portrait");
             Ui.Size(doll, 300, -1, 1);
+            Ui.Fill(ShapeView.Create(doll, p => Art.Ellipse(p, new Vector2(p.Size.x / 2, p.Size.y - 96), 100, 22, new Color(0, 0, 0, 0.3f)), "Shadow"));
+            var knight = Sprites.Image(doll, "unit_portrait", "Knight");
+            knight.preserveAspect = true;
+            Ui.Fill(knight, 0, 10, 0, 20);
             SlotColumn(row.transform, Right);
 
             // Werte
@@ -188,8 +192,8 @@ namespace NoName
                 else
                 {
                     Ui.Panel(cell, Pal.Card, Pal.GoldA(0.35f), 2, 16);
-                    var icon = ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, slot, p.Size / 2 + new Vector2(0, -10), 1.2f, Pal.Cream.Dark(0.55f)), "Icon");
-                    Ui.Fill(icon);
+                    if (!PaintedIcon(cell, slot, "common", -10, 0.45f))
+                        Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, slot, p.Size / 2 + new Vector2(0, -10), 1.2f, Pal.Cream.Dark(0.55f)), "Icon"));
                     Ui.Fill(Ui.Label(cell, Items.SlotName(slot), 20, Pal.Cream.Dark(0.3f), true, TextAnchor.LowerCenter), 0, 0, 0, 6);
                 }
             }
@@ -207,13 +211,34 @@ namespace NoName
             var rc = Pal.Hex(Items.RarityColor(it.rarity));
             var bg = Ui.Panel(cell, rc.Dark(0.65f), rc, 6, 14);
             bg.raycastTarget = true;
-            var icon = ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, it.slot, p.Size / 2 + new Vector2(0, -8), 1.3f,
-                it.set != "" ? Pal.Hex(Json.Obj(Items.Sets[it.set])["color"] as string) : rc), "Icon");
-            Ui.Fill(icon);
+            if (!PaintedIcon(cell, it.slot, it.rarity, -8, 1f))
+                Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, it.slot, p.Size / 2 + new Vector2(0, -8), 1.3f,
+                    it.set != "" ? Pal.Hex(Json.Obj(Items.Sets[it.set])["color"] as string) : rc), "Icon"));
             Ui.Fill(Ui.Label(cell, "St. " + it.level, 20, Pal.Cream, true, TextAnchor.LowerCenter), 0, 0, 0, 6);
             var b = cell.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             b.onClick.AddListener(() => onTap());
+        }
+
+        /// Gemalte Symbole (Fantasy RPG Icons 2, CC0) für Helm und Waffe; andere Plätze bleiben gezeichnet.
+        static bool PaintedIcon(RectTransform cell, string slot, string rarity, float dy, float alpha)
+        {
+            var fine = rarity != "common";
+            var sprite = slot switch
+            {
+                "helm" => fine ? "rpg_helmetgold" : "rpg_helmetleather",
+                "waffe" => fine ? "rpg_magicsword" : "rpg_sword2",
+                _ => null
+            };
+            if (sprite == null) return false;
+            var img = Sprites.Image(cell, sprite, "Icon");
+            img.preserveAspect = true;
+            img.color = new Color(1, 1, 1, alpha);
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(76, 76);
+            rt.anchoredPosition = new Vector2(0, -dy);
+            return true;
         }
 
         // ---------- Detailkarte ----------

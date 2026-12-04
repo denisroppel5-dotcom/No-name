@@ -100,7 +100,7 @@ namespace NoName
                     var box = new Rect(x0 + i * (w + gap), y0, w, h);
                     p.Panel(box, Pal.Card, 16, Pal.GoldA(0.25f), 2);
                     p.Panel(new Rect(box.x + 3, box.y + 3, box.width - 6, box.height * 0.45f), new Color(1, 1, 1, 0.04f), 13, Color.clear, 0);
-                    Art.ResourceIcon(p, HeaderRes[i], new Vector2(box.x + 20, box.y + 26), 10);
+                    if (HeaderRes[i] != "gold") Art.ResourceIcon(p, HeaderRes[i], new Vector2(box.x + 20, box.y + 26), 10);
                 }
             }, "Bg"));
             title = Ui.Label(bar, "", 40, Pal.Gold, true, TextAnchor.MiddleLeft);
@@ -117,6 +117,9 @@ namespace NoName
                 resLabels[res] = val;
                 if (res == "gold")
                 {
+                    var coin = Sprites.Image(bar, "rpg_moneygold", "GoldIcon");
+                    coin.preserveAspect = true;
+                    Place(coin, gx + i * (bw + gg) + 3, gy + 8, 36, 36);
                     goldLabel = val;
                     goldLabel.name = "GoldLabel";
                 }

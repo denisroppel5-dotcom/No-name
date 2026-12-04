@@ -28,7 +28,7 @@
   <div id="loading"><div>No Name</div><div id="bar"><div id="fill"></div></div></div>
   <script>
     // Neue Version auf dem Server? Dann einmal neu laden (gegen alte Zwischenspeicher).
-    var BUILD = "202612040715";
+    var BUILD = "202612040729";
     var v = (new URLSearchParams(location.search)).get("v") || BUILD;
     var q = "?v=" + encodeURIComponent(v);
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
@@ -78,7 +78,7 @@
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Denis",
       productName: "No Name",
-      productVersion: "202612040715",
+      productVersion: "202612040729",
       matchWebGLToCanvasSize: false,
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3)
     };

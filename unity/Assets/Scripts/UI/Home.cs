@@ -8,7 +8,7 @@ namespace NoName
     public class Home : MonoBehaviour
     {
         public static readonly string[] Tabs = { "Held", "Reisen", "Base", "Fortschritt" };
-        const float TabBarH = 116f;
+        const float TabBarH = 108f;
         const float HeaderH = 92f;
 
         readonly Dictionary<string, GameObject> pages = new();

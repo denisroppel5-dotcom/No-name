@@ -52,7 +52,7 @@ namespace NoName
         void Build()
         {
             var v = Ui.Fill(Ui.VBox(transform, 0));
-            ResourceBar(v.transform);
+            // Rohstoffe stehen jetzt oben in der Kopfzeile
             castle = CastleView.Create(v.transform);
             Ui.Size(castle, -1, 380, -1, 1);
             castle.BuildingTapped += SelectBuilding;
@@ -107,9 +107,9 @@ namespace NoName
             var box = Ui.VBox(parent, 4, 22, "Detail");
             Ui.Size(box, -1, -1, -1, 0);
             Ui.Panel(box.transform, Pal.Parchment);
-            title = Ui.Ink(box.transform, "", 34);
-            info = Ui.Ink(box.transform, "", 20);
-            prod = Ui.Ink(box.transform, "", 22);
+            title = Ui.CardText(box.transform, "", 34);
+            info = Ui.CardText(box.transform, "", 20);
+            prod = Ui.CardText(box.transform, "", 22);
             var row = Ui.HBox(box.transform, 12, 0, "Row");
             row.childForceExpandHeight = false;
             var cost = Ui.HBox(row.transform, 8, 0, "Cost");
@@ -118,8 +118,8 @@ namespace NoName
             Ui.Size(cost, -1, 40, 1);
             costBox = cost.transform;
             upgrade = Ui.Button(row.transform, "Verbessern", Pal.Green, new Vector2(240, 80), 32, PressUpgrade);
-            reason = Ui.Ink(box.transform, "", 20);
-            reason.color = Pal.Red;
+            reason = Ui.CardText(box.transform, "", 20);
+            reason.color = Pal.BadText;
         }
 
         void TabBar(Transform parent)
@@ -147,11 +147,11 @@ namespace NoName
                 var bid = id;
                 var tile = Ui.Node(h.transform, "Tab:" + id);
                 Ui.Size(tile, 112, 112);
-                Ui.Fill(ShapeView.Create(tile, p => p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), Ui.CardDark, 18, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.3f), 2), "Card"));
+                Ui.Fill(ShapeView.Create(tile, p => p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), Pal.Card, 18, Pal.GoldA(0.3f), 2), "Card"));
                 ShapeView bg = null;
                 bg = ShapeView.Create(tile, p =>
                 {
-                    if (selected == bid) p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), new Color(1, 0.85f, 0.3f, 0.2f), 18, Pal.Gold, 4);
+                    if (selected == bid) p.Panel(new Rect(2, 2, p.Size.x - 4, p.Size.y - 4), Pal.GoldA(0.18f), 18, Pal.Gold, 3);
                 }, "Bg");
                 Ui.Fill(bg);
                 bg.raycastTarget = true;
@@ -202,10 +202,10 @@ namespace NoName
                 foreach (var kv in Economy.UpgradeCost(id, lvl + 1))
                 {
                     Icons.Create(costBox, "res", kv.Key, 32);
-                    var l = Ui.Ink(costBox, Ui.Short(kv.Value), 22);
+                    var l = Ui.CardText(costBox, Ui.Short(kv.Value), 22);
                     l.horizontalOverflow = HorizontalWrapMode.Overflow;
                     Ui.Size(l, 60, 32);
-                    if ((s.resources.TryGetValue(kv.Key, out var have) ? have : 0) < kv.Value) l.color = Pal.Red;
+                    if ((s.resources.TryGetValue(kv.Key, out var have) ? have : 0) < kv.Value) l.color = Pal.BadText;
                 }
             Ui.SetText(upgrade, lvl == 0 ? "Bauen" : "Verbessern");
             upgrade.interactable = check.ok;

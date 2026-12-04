@@ -184,15 +184,16 @@ namespace NoName
             var top = Ui.Top(Ui.Node(rt, "TopBar"), 104);
             Ui.Fill(ShapeView.Create(top, p =>
             {
-                p.Rect(new Rect(Vector2.zero, p.Size), Pal.Hex("2b1a0d"));
-                p.Rect(new Rect(0, p.Size.y - 3, p.Size.x, 3), new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.45f));
+                var r = new Rect(12, 8, p.Size.x - 24, p.Size.y - 14);
+                p.Panel(new Rect(r.x, r.y + 5, r.width, r.height), new Color(0, 0, 0, 0.35f), 26, Color.clear, 0);
+                p.Panel(r, Pal.Card, 26, Pal.GoldA(0.4f), 2);
             }, "Bg"));
             var hpBar = ShapeView.Create(rt, p => Bar(p, (float)(h.hp / h.maxHp), new Color(0.3f, 0.85f, 0.35f)), "HpBar");
-            Place(hpBar, 24, 24, 400, 40);
+            Place(hpBar, 36, 32, 380, 36);
             h.waveLabel = Ui.Label(rt, "Welle 1", 40);
-            Place(h.waveLabel, 430, 18, 180, 52);
+            Place(h.waveLabel, 430, 24, 180, 52);
             var pause = Ui.Button(rt, "II", Pal.Leather, new Vector2(80, 80), 40, () => h.PausePressed?.Invoke());
-            Place(pause, 620, 10, 80, 80);
+            Place(pause, 624, 18, 70, 70);
             h.bossBar = ShapeView.Create(rt, p =>
             {
                 if (h.boss != null) Bar(p, (float)(h.boss.health.hp / h.boss.health.max), new Color(0.9f, 0.2f, 0.3f));
@@ -285,7 +286,7 @@ namespace NoName
             var size = ((RectTransform)transform).rect.size;
             arena = new Rect(16, 160, size.x - 32, size.y - 180);
             var a = arena;
-            Ui.Fill(ShapeView.Create(transform, p => Art.Wood(p, new Rect(Vector2.zero, p.Size)), "Wood"));
+            Ui.Fill(ShapeView.Create(transform, p => Art.NavyBg(p, new Rect(Vector2.zero, p.Size)), "Background"), 0, -300, 0, -300);
             BuildArena(a);
             Ui.Fill(ShapeView.Create(transform, p => PaintFrame(p, a), "Frame"));
             world = Ui.Fill(Ui.Node(transform, "World"));
@@ -348,7 +349,7 @@ namespace NoName
 
         static void PaintFrame(Painter p, Rect arena)
         {
-            p.RectOutline(arena, Pal.WoodDark, 14);
+            p.RectOutline(arena, Pal.Hex("0b141c"), 14);
             p.RectOutline(new Rect(arena.x + 7, arena.y + 7, arena.width - 14, arena.height - 14), Pal.Gold.Dark(0.45f), 3);
         }
 

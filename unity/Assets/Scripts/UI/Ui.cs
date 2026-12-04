@@ -87,14 +87,18 @@ namespace NoName
             o.effectDistance = new Vector2(d, -d);
         }
 
+        /// Heller Text auf den dunklen Karten.
+        public static Text CardText(Transform parent, string text, int size, TextAnchor align = TextAnchor.MiddleCenter) =>
+            Label(parent, text, size, Pal.Text, false, align);
+
         /// Dunkle Tinte auf Pergament.
         public static Text Ink(Transform parent, string text, int size, TextAnchor align = TextAnchor.MiddleCenter) =>
             Label(parent, text, size, Pal.Ink, false, align);
 
         /// Hintergrund, der seinen Eltern-Bereich füllt. Pergament und Holz kommen als gezeichnete Grafik,
         /// andere Farben (z. B. Seltenheitsrahmen) werden selbst gezeichnet.
-        public static readonly Color Card = Pal.Hex("f8eed9");
-        public static readonly Color CardDark = Pal.Hex("2b1a0d");
+        public static readonly Color Card = Pal.Card;
+        public static readonly Color CardDark = Pal.Hex("15222d");
 
         /// Moderne Karte mit runden Ecken und weichem Schatten, füllt den Eltern-Bereich.
         /// Pergament = helle Karte, Holz/Leder = dunkle Karte, andere Farben mit eigenem Rand.
@@ -102,12 +106,12 @@ namespace NoName
         {
             ShapeView g;
             if (border == null && fill == Pal.Parchment)
-                g = ShapeView.Create(parent, p => CardShape(p, Card, Pal.Hex("e3cfa6"), 24), "Panel");
+                g = ShapeView.Create(parent, p => CardShape(p, Card, Pal.GoldA(0.4f), 26), "Panel");
             else if (border == null && (fill == Pal.WoodDark || fill == Pal.Wood || fill == Pal.Leather))
                 g = ShapeView.Create(parent, p =>
                 {
                     if (rad <= 0) p.Rect(new Rect(Vector2.zero, p.Size), CardDark);
-                    else CardShape(p, CardDark, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.35f), 24);
+                    else CardShape(p, CardDark, Pal.GoldA(0.3f), 26);
                 }, "Panel");
             else
             {
@@ -124,8 +128,10 @@ namespace NoName
         static void CardShape(Painter p, Color fill, Color border, float rad)
         {
             var r = new Rect(3, 2, p.Size.x - 6, p.Size.y - 8);
-            p.Panel(new Rect(r.x, r.y + 5, r.width, r.height), new Color(0, 0, 0, 0.22f), rad, Color.clear, 0);
+            p.Panel(new Rect(r.x, r.y + 6, r.width, r.height), new Color(0, 0, 0, 0.35f), rad, Color.clear, 0);
             p.Panel(r, fill, rad, border, 2);
+            // heller Schimmer oben wie bei Glas
+            p.Panel(new Rect(r.x + 3, r.y + 3, r.width - 6, Mathf.Min(r.height * 0.45f, 120)), new Color(1, 1, 1, 0.045f), rad - 3, Color.clear, 0);
         }
 
         /// Moderner Knopf: runde Pille mit leichter Unterkante, Farbe je nach Zweck.
@@ -139,9 +145,9 @@ namespace NoName
         }
 
         static Color ButtonColor(Color color) =>
-            color == Pal.Green ? Pal.Hex("4c9a2a")
-            : color == Pal.Red ? Pal.Hex("c2452f")
-            : color == Pal.Leather || color == Pal.Wood || color == Pal.WoodDark ? Pal.Hex("6b4426")
+            color == Pal.Green ? Pal.Hex("3f9a3a")
+            : color == Pal.Red ? Pal.Hex("b8402e")
+            : color == Pal.Leather || color == Pal.Wood || color == Pal.WoodDark ? Pal.Hex("2f4b63")
             : color;
 
         public static Button Button(Transform parent, string text, Color color, Vector2 size, int fontSize = 44, Action onClick = null)
@@ -241,9 +247,9 @@ namespace NoName
             var s = ShapeView.Create(parent, p =>
             {
                 var r = new Rect(Vector2.zero, p.Size);
-                p.Panel(r, Pal.WoodDark, 8, Pal.Ink, 3);
+                p.Panel(r, Pal.Hex("0c151d"), r.height / 2, Pal.GoldA(0.35f), 2);
                 var f = Mathf.Clamp01(fraction());
-                if (f > 0.01f) p.Panel(new Rect(3, 3, (r.width - 6) * f, r.height - 6), col, 6, Color.clear, 0);
+                if (f > 0.01f) p.Panel(new Rect(3, 3, (r.width - 6) * f, r.height - 6), col, (r.height - 6) / 2, Color.clear, 0);
             }, "Progress");
             Size(s, -1, height);
             return s;

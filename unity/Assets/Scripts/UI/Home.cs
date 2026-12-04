@@ -8,13 +8,14 @@ namespace NoName
     public class Home : MonoBehaviour
     {
         public static readonly string[] Tabs = { "Held", "Reisen", "Base", "Fortschritt" };
-        const float TabBarH = 108f;
-        const float HeaderH = 92f;
+        const float TabBarH = 124f;
+        const float HeaderH = 176f;
 
         readonly Dictionary<string, GameObject> pages = new();
         readonly Dictionary<string, ShapeView> tabViews = new();
         readonly Dictionary<string, Text> tabLabels = new();
         Text title, goldLabel;
+        readonly Dictionary<string, Text> resLabels = new();
         string current = "";
         float secs;
         int ticks;
@@ -33,7 +34,8 @@ namespace NoName
 
         void Build()
         {
-            Ui.Fill(ShapeView.Create(transform, p => Art.Wood(p, new Rect(Vector2.zero, p.Size)), "Wood"));
+            // reicht über Notch und Home-Balken hinaus
+            Ui.Fill(ShapeView.Create(transform, p => Art.NavyBg(p, new Rect(Vector2.zero, p.Size)), "Background"), 0, -300, 0, -300);
             var content = Ui.Fill(Ui.Node(transform, "Content"), 0, HeaderH, 0, TabBarH);
             foreach (var t in Tabs)
             {
@@ -74,54 +76,89 @@ namespace NoName
             if (t == "Held") pages[t].GetComponentInChildren<HeroPage>().Refresh();
         }
 
-        static readonly Color Bar = Pal.Hex("2b1a0d");
-        static readonly Color TabOff = Pal.Hex("b9a588");
+        static readonly Color TabOff = Pal.Muted;
+        static readonly string[] HeaderRes = { "gold", "wood", "stone", "ore", "food" };
 
-        /// Schlichte, dunkle Kopfzeile: Titel links, Gold als Pille rechts.
+        /// Kopfzeile: Wappen + Seitenname, darunter Rohstoff-Kästchen (Symbol, Name, Menge).
         void Header()
         {
             var bar = Ui.Top(Ui.Node(transform, "Header"), HeaderH);
             Ui.Fill(ShapeView.Create(bar, p =>
             {
                 var r = new Rect(Vector2.zero, p.Size);
-                p.Rect(r, Bar);
-                p.Rect(new Rect(0, r.height - 3, r.width, 3), new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.45f));
-                // Gold-Pille
-                var pill = new Rect(r.width - 204, r.height / 2 - 28, 180, 56);
-                p.Panel(pill, Pal.Hex("1a0f07"), 28, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.5f), 2);
-                var coin = new Vector2(pill.x + 30, pill.center.y);
-                p.Circle(coin, 19, Pal.Gold.Dark(0.3f), 24);
-                p.Circle(coin, 15, Pal.Gold, 24);
-                p.Circle(coin + new Vector2(-4, -4), 5, Pal.Gold.Light(0.5f), 12);
+                // Wappen
+                var c = new Vector2(52, 42);
+                var shield = new[] { c + new Vector2(-24, -26), c + new Vector2(24, -26), c + new Vector2(24, 4), c + new Vector2(0, 30), c + new Vector2(-24, 4) };
+                Art.Poly(p, shield, Pal.Hex("2a4a7a"), 3);
+                p.Polygon(new[] { c + new Vector2(-18, -20), c + new Vector2(18, -20), c + new Vector2(18, 2), c + new Vector2(0, 22), c + new Vector2(-18, 2) }, Pal.Hex("35609c"));
+                Art.Poly(p, new[] { c + new Vector2(-10, -8), c + new Vector2(-4, -14), c + new Vector2(0, -6), c + new Vector2(4, -14), c + new Vector2(10, -8), c + new Vector2(8, 6), c + new Vector2(-8, 6) }, Pal.Gold, 2);
+                // Rohstoff-Kästchen
+                const float gap = 8, x0 = 16, y0 = 84, h = 80;
+                var w = (r.width - 2 * x0 - gap * (HeaderRes.Length - 1)) / HeaderRes.Length;
+                for (var i = 0; i < HeaderRes.Length; i++)
+                {
+                    var box = new Rect(x0 + i * (w + gap), y0, w, h);
+                    p.Panel(box, Pal.Card, 16, Pal.GoldA(0.25f), 2);
+                    p.Panel(new Rect(box.x + 3, box.y + 3, box.width - 6, box.height * 0.45f), new Color(1, 1, 1, 0.04f), 13, Color.clear, 0);
+                    Art.ResourceIcon(p, HeaderRes[i], new Vector2(box.x + 20, box.y + 26), 10);
+                }
             }, "Bg"));
-            title = Ui.Fill(Ui.Label(bar, "", 44, Pal.Gold, true, TextAnchor.MiddleLeft), 28, 0, 260, 0);
-            goldLabel = Ui.Label(bar, "", 30, Pal.Cream, false, TextAnchor.MiddleRight);
-            var grt = goldLabel.rectTransform;
-            grt.anchorMin = grt.anchorMax = new Vector2(1, 0.5f);
-            grt.pivot = new Vector2(1, 0.5f);
-            grt.sizeDelta = new Vector2(150, 50);
-            grt.anchoredPosition = new Vector2(-42, 0);
-            goldLabel.name = "GoldLabel";
+            title = Ui.Label(bar, "", 40, Pal.Gold, true, TextAnchor.MiddleLeft);
+            Place(title, 92, 14, 420, 56);
+            const float gx = 16, gy = 84, gg = 8;
+            var bw = (720 - 2 * gx - gg * (HeaderRes.Length - 1)) / HeaderRes.Length;
+            for (var i = 0; i < HeaderRes.Length; i++)
+            {
+                var res = HeaderRes[i];
+                var name = Ui.Label(bar, Economy.ResNames.TryGetValue(res, out var n) ? n : "Gold", 17, Pal.Muted, false, TextAnchor.MiddleLeft);
+                Place(name, gx + i * (bw + gg) + 44, gy + 12, bw - 48, 28);
+                var val = Ui.Label(bar, "0", 26, Pal.Text, false, TextAnchor.MiddleCenter);
+                Place(val, gx + i * (bw + gg), gy + 40, bw, 36);
+                resLabels[res] = val;
+                if (res == "gold")
+                {
+                    goldLabel = val;
+                    goldLabel.name = "GoldLabel";
+                }
+            }
             RefreshHeader();
         }
 
-        public void RefreshHeader() => goldLabel.text = Ui.Short(GameState.Data.gold);
+        static void Place(Component c, float x, float y, float w, float h)
+        {
+            var rt = (RectTransform)c.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
 
-        /// Moderne Reiterleiste: Symbol mittig, Name darunter, aktiver Reiter mit heller Pille.
+        public void RefreshHeader()
+        {
+            var s = GameState.Data;
+            var cap = Economy.StorageCap(s);
+            foreach (var kv in resLabels)
+            {
+                var v = kv.Key == "gold" ? s.gold : s.resources.TryGetValue(kv.Key, out var r) ? r : 0;
+                kv.Value.text = Ui.Short(v);
+                kv.Value.color = kv.Key != "gold" && v >= cap ? Pal.BadText : Pal.Text;
+            }
+        }
+
+        /// Schwebende Reiterleiste als runde Pille: Symbol mittig, Name darunter, aktiver Reiter hervorgehoben.
         void TabBar()
         {
-            var bar = Ui.Bottom(Ui.HBox(transform, 6, 0, "TabBar"), TabBarH);
-            bar.padding = new RectOffset(10, 10, 10, 10);
+            var bar = Ui.Bottom(Ui.HBox(transform, 4, 0, "TabBar"), TabBarH);
+            bar.padding = new RectOffset(24, 24, 14, 18);
             bar.childForceExpandWidth = true;
             bar.childForceExpandHeight = true;
             var back = ShapeView.Create(bar.transform, p =>
             {
-                var r = new Rect(Vector2.zero, p.Size);
-                p.Rect(r, Bar);
-                p.Rect(new Rect(0, 0, r.width, 3), new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.45f));
+                var r = new Rect(12, 4, p.Size.x - 24, p.Size.y - 12);
+                p.Panel(new Rect(r.x, r.y + 6, r.width, r.height), new Color(0, 0, 0, 0.4f), 44, Color.clear, 0);
+                p.Panel(r, Pal.Hex("15232f"), 44, Pal.GoldA(0.55f), 2);
             }, "Back");
-            // reicht nach unten bis unter den Home-Balken des iPhones
-            Ui.Fill(back, 0, 0, 0, -400);
+            Ui.Fill(back);
             back.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             foreach (var t in Tabs)
             {
@@ -132,17 +169,16 @@ namespace NoName
                 {
                     var on = current == tab;
                     var r = new Rect(Vector2.zero, p.Size);
-                    if (on) p.Panel(new Rect(r.x + 4, r.y + 2, r.width - 8, r.height - 4), Pal.Leather.Dark(0.1f), 22, new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, 0.6f), 2);
-                    // Symbol genau mittig im oberen Teil, passend in ein 50er-Feld
-                    const float box = 56f;
+                    if (on) p.Panel(new Rect(r.x + 4, r.y, r.width - 8, r.height), Pal.CardHi, 30, Pal.GoldA(0.45f), 2);
+                    const float box = 46f;
                     var s = box / 66f;
                     var c = new Vector2(r.width / 2, 6 + box / 2 + 7 * s);
                     Art.TabIcon(p, tab, c, s, on ? Pal.Gold : TabOff);
                 }, "Bg");
                 Ui.Fill(bg);
                 bg.raycastTarget = true;
-                var label = Ui.Label(node, t, 21, TabOff, false);
-                Ui.Fill(label, 0, 66, 0, 2);
+                var label = Ui.Label(node, t, 19, TabOff, false);
+                Ui.Fill(label, 0, 58, 0, 2);
                 tabLabels[t] = label;
                 var b = node.gameObject.AddComponent<Button>();
                 b.targetGraphic = bg;
@@ -170,8 +206,8 @@ namespace NoName
             irt.offsetMax = new Vector2(-16, irt.offsetMax.y);
             Ui.Panel(info.transform, Pal.Parchment);
             info.childAlignment = TextAnchor.MiddleCenter;
-            var tTitle = Ui.Ink(info.transform, "", 34);
-            var desc = Ui.Ink(info.transform, "", 22);
+            var tTitle = Ui.CardText(info.transform, "", 34);
+            var desc = Ui.CardText(info.transform, "", 22);
             var go = Ui.Button(info.transform, "Betreten", Pal.Green, new Vector2(300, 76), 40, () => Game.Instance.ShowArena());
             go.name = "WaveTower";
             info.childForceExpandWidth = false;
@@ -228,8 +264,8 @@ namespace NoName
         {
             var v = Ui.VBox(parent, 10, 24, "Parchment");
             Ui.Panel(v.transform, Pal.Parchment);
-            Ui.Size(Ui.Ink(v.transform, title, 36), -1, 44);
-            if (text != "") Ui.Size(Ui.Ink(v.transform, text, 24), -1, 32);
+            Ui.Size(Ui.CardText(v.transform, title, 36), -1, 44);
+            if (text != "") Ui.Size(Ui.CardText(v.transform, text, 24), -1, 32);
             return v.transform;
         }
     }

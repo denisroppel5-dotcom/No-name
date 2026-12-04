@@ -26,6 +26,17 @@ namespace NoName
         public static readonly Color Iron = Hex("8a8f99");
         public static readonly Color Green = Hex("4f7a2e");
         public static readonly Color Red = Hex("8e2b1e");
+
+        // Nachtblau-Gold-Stil
+        public static readonly Color Navy = Hex("101b25");
+        public static readonly Color NavyTop = Hex("1a2d3d");
+        public static readonly Color Card = Hex("1b2a37");
+        public static readonly Color CardHi = Hex("24384a");
+        public static readonly Color Text = Hex("f3ecdc");
+        public static readonly Color Muted = Hex("9fb1c1");
+        public static readonly Color GoodText = Hex("8fdc76");
+        public static readonly Color BadText = Hex("ff8a75");
+        public static Color GoldA(float a) => new(Gold.r, Gold.g, Gold.b, a);
     }
 
     /// Gezeichnete Comic-Grafiken (Platzhalter bis echte Bilder kommen). Alles mit dickem dunklem Umriss.
@@ -249,6 +260,18 @@ namespace NoName
                     Box(p, new Rect(c.x - 4 * s, c.y + 6 * s, 8 * s, 10 * s), col, 2f);
                     Box(p, new Rect(c.x - 14 * s, c.y + 16 * s, 28 * s, 8 * s), col, 3f);
                     break;
+            }
+        }
+
+        /// Nachtblauer Verlauf (oben heller) als Seiten-Hintergrund.
+        public static void NavyBg(Painter p, Rect rect)
+        {
+            const int bands = 32;
+            for (var i = 0; i < bands; i++)
+            {
+                var y0 = rect.y + rect.height * i / bands;
+                var col = Color.Lerp(Pal.NavyTop, Pal.Navy, Mathf.SmoothStep(0, 1, i / (float)(bands - 1)));
+                p.Rect(new Rect(rect.x, y0, rect.width, rect.height / bands + 1), col);
             }
         }
 

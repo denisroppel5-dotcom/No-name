@@ -69,7 +69,7 @@ namespace NoName
             var cam = new GameObject("Camera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false);
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Pal.Hex("2b1a0d");
+            cam.backgroundColor = Pal.NavyTop;
             cam.cullingMask = 0;
         }
 

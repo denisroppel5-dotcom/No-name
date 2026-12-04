@@ -138,7 +138,7 @@ namespace NoName
             Line(stats.transform, $"Lebenspunkte {st.hp:0}   ·   Angriff {st.atk:0.#}   ·   Verteidigung {st.def:0.#}");
             Line(stats.transform, $"Krit {st.critChance * 100:0.#} %   ·   Gold {Ui.Short(s.gold)}   ·   Erz {Ui.Short(s.resources.TryGetValue("ore", out var ore) ? ore : 0)}");
             var sets = Items.SetCounts(s).Where(kv => kv.Value >= 2).Select(kv => Items.SetName(kv.Key) + ": " + Json.Obj(Items.Sets[kv.Key])["bonus2_text"]).ToList();
-            if (sets.Count > 0) Line(stats.transform, "Set-Bonus " + string.Join(", ", sets)).color = Pal.Green.Dark(0.2f);
+            if (sets.Count > 0) Line(stats.transform, "Set-Bonus " + string.Join(", ", sets)).color = Pal.GoodText;
 
             // Rucksack
             var bag = s.items.Where(i => !Items.IsEquipped(s, i))
@@ -168,7 +168,7 @@ namespace NoName
 
         static Text Line(Transform parent, string text)
         {
-            var t = Ui.Ink(parent, text, 23);
+            var t = Ui.CardText(parent, text, 23);
             Ui.Size(t, -1, 30);
             return t;
         }
@@ -187,7 +187,7 @@ namespace NoName
                 if (it != null) Cell(cell, it, () => Open(it));
                 else
                 {
-                    Ui.Panel(cell, Pal.WoodDark, Pal.Gold.Dark(0.4f), 4, 12);
+                    Ui.Panel(cell, Pal.Card, Pal.GoldA(0.35f), 2, 16);
                     var icon = ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, slot, p.Size / 2 + new Vector2(0, -10), 1.2f, Pal.Cream.Dark(0.55f)), "Icon");
                     Ui.Fill(icon);
                     Ui.Fill(Ui.Label(cell, Items.SlotName(slot), 20, Pal.Cream.Dark(0.3f), true, TextAnchor.LowerCenter), 0, 0, 0, 6);
@@ -241,12 +241,12 @@ namespace NoName
             var title = Ui.Label(card.transform, Items.Name(it), 38, rc.Light(0.15f));
             Ui.Size(title, -1, 50);
             var max = Items.RarityMaxLevel(it);
-            Ui.Size(Ui.Ink(card.transform, $"{Items.RarityName(it.rarity)}   ·   {Items.SlotName(it.slot)}   ·   Stufe {it.level} / {max}", 24), -1, 32);
+            Ui.Size(Ui.CardText(card.transform, $"{Items.RarityName(it.rarity)}   ·   {Items.SlotName(it.slot)}   ·   Stufe {it.level} / {max}", 24), -1, 32);
             if (it.set != "")
             {
                 var have = Items.SetCounts(s).TryGetValue(it.set, out var n) ? n : 0;
-                var t = Ui.Ink(card.transform, $"Set {Items.SetName(it.set)} ({have}/2 angelegt): 2 Teile {Json.Obj(Items.Sets[it.set])["bonus2_text"]}", 22);
-                t.color = have >= 2 ? Pal.Green.Dark(0.2f) : Pal.Ink;
+                var t = Ui.CardText(card.transform, $"Set {Items.SetName(it.set)} ({have}/2 angelegt): 2 Teile {Json.Obj(Items.Sets[it.set])["bonus2_text"]}", 22);
+                t.color = have >= 2 ? Pal.GoodText : Pal.Text;
                 Ui.Size(t, -1, 30);
             }
 
@@ -261,7 +261,7 @@ namespace NoName
             {
                 var have = mine.TryGetValue(k, out var a) ? a : 0;
                 var line = have != 0 ? Items.StatText(k, have) : "– " + Items.StatName(k);
-                var tx = Ui.Ink(statsBox.transform, line, 24);
+                var tx = Ui.CardText(statsBox.transform, line, 24);
                 Ui.Size(tx, -1, 30);
                 if (other != null)
                 {
@@ -269,11 +269,11 @@ namespace NoName
                     if (Math.Abs(diff) >= 0.05)
                     {
                         tx.supportRichText = true;
-                        tx.text = line + $"  <color=#{(diff > 0 ? "2e7d32" : "b3261e")}>({(diff > 0 ? "+" : "")}{diff:0.#})</color>";
+                        tx.text = line + $"  <color=#{(diff > 0 ? "8fdc76" : "ff8a75")}>({(diff > 0 ? "+" : "")}{diff:0.#})</color>";
                     }
                 }
             }
-            if (other != null) Ui.Size(Ui.Ink(statsBox.transform, "(Vergleich mit angelegtem Teil)", 18), -1, 24);
+            if (other != null) Ui.Size(Ui.CardText(statsBox.transform, "(Vergleich mit angelegtem Teil)", 18), -1, 24);
 
             // Knöpfe
             var row = Ui.HBox(card.transform, 14, 0, "Buttons");
@@ -312,7 +312,7 @@ namespace NoName
                 Changed();
             });
             dis.name = "Btn:dismantle";
-            var reason = Ui.Label(card.transform, check.ok ? "" : check.reason, 22, Pal.Red, false);
+            var reason = Ui.Label(card.transform, check.ok ? "" : check.reason, 22, Pal.BadText, false);
             Ui.Size(reason, -1, 30);
         }
 

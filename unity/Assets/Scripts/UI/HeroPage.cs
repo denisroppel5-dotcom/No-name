@@ -192,8 +192,7 @@ namespace NoName
                 else
                 {
                     Ui.Panel(cell, Pal.Card, Pal.GoldA(0.35f), 2, 16);
-                    if (!PaintedIcon(cell, slot, "common", -10, 0.45f))
-                        Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, slot, p.Size / 2 + new Vector2(0, -10), 1.2f, Pal.Cream.Dark(0.55f)), "Icon"));
+                    Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, slot, p.Size / 2 + new Vector2(0, -10), 1.2f, Pal.Cream.Dark(0.55f)), "Icon"));
                     Ui.Fill(Ui.Label(cell, Items.SlotName(slot), 20, Pal.Cream.Dark(0.3f), true, TextAnchor.LowerCenter), 0, 0, 0, 6);
                 }
             }
@@ -211,34 +210,12 @@ namespace NoName
             var rc = Pal.Hex(Items.RarityColor(it.rarity));
             var bg = Ui.Panel(cell, rc.Dark(0.65f), rc, 6, 14);
             bg.raycastTarget = true;
-            if (!PaintedIcon(cell, it.slot, it.rarity, -8, 1f))
-                Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, it.slot, p.Size / 2 + new Vector2(0, -8), 1.3f,
-                    it.set != "" ? Pal.Hex(Json.Obj(Items.Sets[it.set])["color"] as string) : rc), "Icon"));
+            Ui.Fill(ShapeView.Create(cell, p => HeroDoll.SlotIcon(p, it.slot, p.Size / 2 + new Vector2(0, -8), 1.3f,
+                it.set != "" ? Pal.Hex(Json.Obj(Items.Sets[it.set])["color"] as string) : rc), "Icon"));
             Ui.Fill(Ui.Label(cell, "St. " + it.level, 20, Pal.Cream, true, TextAnchor.LowerCenter), 0, 0, 0, 6);
             var b = cell.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             b.onClick.AddListener(() => onTap());
-        }
-
-        /// Gemalte Symbole (Fantasy RPG Icons 2, CC0) für Helm und Waffe; andere Plätze bleiben gezeichnet.
-        static bool PaintedIcon(RectTransform cell, string slot, string rarity, float dy, float alpha)
-        {
-            var fine = rarity != "common";
-            var sprite = slot switch
-            {
-                "helm" => fine ? "rpg_helmetgold" : "rpg_helmetleather",
-                "waffe" => fine ? "rpg_magicsword" : "rpg_sword2",
-                _ => null
-            };
-            if (sprite == null) return false;
-            var img = Sprites.Image(cell, sprite, "Icon");
-            img.preserveAspect = true;
-            img.color = new Color(1, 1, 1, alpha);
-            var rt = (RectTransform)img.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(76, 76);
-            rt.anchoredPosition = new Vector2(0, -dy);
-            return true;
         }
 
         // ---------- Detailkarte ----------
